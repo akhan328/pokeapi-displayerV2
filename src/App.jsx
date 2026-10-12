@@ -45,6 +45,10 @@ const SPRITE_LABELS = [
   ['back_shiny_female', 'Shiny Female Back'],
 ]
 
+function idFromUrl(url) {
+  return Number(url.split('/').filter(Boolean).pop())
+}
+
 function capitalize(text) {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
@@ -82,6 +86,7 @@ async function getEvolutionStages(evolutionChainUrl) {
     stages.push(
       currentNodes.map(({ node, condition }) => ({
         name: node.species.name,
+        id: idFromUrl(node.species.url),
         condition,
       }))
     )
@@ -97,24 +102,26 @@ async function getEvolutionStages(evolutionChainUrl) {
     currentNodes = nextNodes
   }
 
-  const uniqueNames = [...new Set(stages.flat().map((s) => s.name))]
+  // Fetch by species id: some species names (e.g. "wormadam") aren't valid
+  // pokemon names, but the id always resolves to the default form.
+  const uniqueIds = [...new Set(stages.flat().map((s) => s.id))]
   const sprites = {}
   await Promise.all(
-    uniqueNames.map(async (name) => {
+    uniqueIds.map(async (id) => {
       try {
-        const res = await fetch(API_URL + name)
+        const res = await fetch(API_URL + id)
         const pokeData = await res.json()
-        sprites[name] =
+        sprites[id] =
           pokeData.sprites.other?.['official-artwork']?.front_default ??
           pokeData.sprites.front_default
       } catch {
-        sprites[name] = null
+        sprites[id] = null
       }
     })
   )
 
   return stages.map((stage) =>
-    stage.map((entry) => ({ ...entry, sprite: sprites[entry.name] }))
+    stage.map((entry) => ({ ...entry, sprite: sprites[entry.id] }))
   )
 }
 
@@ -174,6 +181,8 @@ function App() {
       setPokemon({
         id: data.id,
         name: data.name,
+        speciesId: idFromUrl(data.species.url),
+        isDefault: data.is_default,
         order: data.order,
         genus: genusEntry ? genusEntry.genus : '',
         image:
@@ -214,8 +223,11 @@ function App() {
         isBaby: speciesData.is_baby,
         heldItems: data.held_items.map((h) => capitalize(spaceCase(h.item.name))),
         varieties: speciesData.varieties
-          .filter((v) => !v.is_default)
-          .map((v) => capitalize(spaceCase(v.pokemon.name))),
+          .filter((v) => v.pokemon.name !== data.name)
+          .map((v) => ({
+            name: v.pokemon.name,
+            label: capitalize(spaceCase(v.pokemon.name)),
+          })),
         moves: [...new Set(data.moves.map((m) => capitalize(spaceCase(m.move.name))))].sort(),
         cries: data.cries,
         sprites,
@@ -234,6 +246,12 @@ function App() {
     if (pokemonName) {
       getPokemon(pokemonName)
     }
+  }
+
+  function selectPokemon(nameOrId, label) {
+    if (searchBox.current) searchBox.current.value = label
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    getPokemon(nameOrId)
   }
 
   function handleKeyDown(e) {
@@ -468,9 +486,13 @@ function App() {
                     <h2 className="section-title">Other Forms</h2>
                     <div className="ability-list">
                       {pokemon.varieties.map((v) => (
-                        <span key={v} className="ability-badge variety">
-                          {v}
-                        </span>
+                        <button
+                          key={v.name}
+                          className="ability-badge variety clickable"
+                          onClick={() => selectPokemon(v.name, v.label)}
+                        >
+                          {v.label}
+                        </button>
                       ))}
                     </div>
                   </>
@@ -485,21 +507,32 @@ function App() {
                       <div className="evolution-stage-wrapper" key={i}>
                         {i > 0 && <span className="evolution-arrow">&rarr;</span>}
                         <div className="evolution-stage">
-                          {stage.map((entry) => (
-                            <div className="evolution-entry" key={entry.name}>
-                              {entry.sprite && (
-                                <img src={entry.sprite} alt={entry.name} />
-                              )}
-                              <span className="evolution-name">
-                                {capitalize(entry.name)}
-                              </span>
-                              {entry.condition && (
-                                <span className="evolution-condition">
-                                  {entry.condition}
+                          {stage.map((entry) => {
+                            const isCurrent =
+                              entry.id === pokemon.speciesId && pokemon.isDefault
+                            return (
+                              <button
+                                className={`evolution-entry${isCurrent ? ' current' : ''}`}
+                                key={entry.name}
+                                disabled={isCurrent}
+                                onClick={() =>
+                                  selectPokemon(entry.id, capitalize(entry.name))
+                                }
+                              >
+                                {entry.sprite && (
+                                  <img src={entry.sprite} alt={entry.name} />
+                                )}
+                                <span className="evolution-name">
+                                  {capitalize(entry.name)}
                                 </span>
-                              )}
-                            </div>
-                          ))}
+                                {entry.condition && (
+                                  <span className="evolution-condition">
+                                    {entry.condition}
+                                  </span>
+                                )}
+                              </button>
+                            )
+                          })}
                         </div>
                       </div>
                     ))}

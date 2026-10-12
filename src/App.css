@@ -394,6 +394,18 @@
     color: #1b8a4c;
 }
 
+.ability-badge.clickable {
+    border: none;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+}
+
+.ability-badge.clickable:hover {
+    background: #cdeedb;
+    transform: translateY(-1px);
+}
+
 .statistics {
     display: flex;
     flex-direction: column;
@@ -490,6 +502,21 @@
     border-radius: 12px;
     padding: 10px 14px;
     min-width: 100px;
+    border: 2px solid transparent;
+    font-family: inherit;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.1s, box-shadow 0.15s;
+}
+
+.evolution-entry:hover:not(:disabled) {
+    border-color: #2f5c9e;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+.evolution-entry.current {
+    border-color: #2f5c9e;
+    cursor: default;
 }
 
 .evolution-entry img {
