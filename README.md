@@ -17,6 +17,10 @@ npm run dev
 
 Then open the printed local URL and search for a Pokemon by name.
 
+## Deployment
+
+Claude's involvement was limited to helping set up GitHub Pages deployment.
+
 ## Skills Learned
 
 - Translating a vanilla JS project into a component-based React app
