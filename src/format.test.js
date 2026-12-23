@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  dexEntries,
   englishEffect,
   formatEvolutionCondition,
   joinLines,
@@ -328,4 +329,25 @@ test('places are listed by game, newest first, with methods and levels', () => {
     { name: 'Mt Moon B1F', details: 'Fixed encounter, Lv 30' },
   ])
   assert.deepEqual(placesByVersion([]), [])
+})
+
+test('Pokedex entries are newest first, and games with the same text share one', () => {
+  const entry = (name, id, flavor_text, language = 'en') => ({
+    flavor_text,
+    language: { name: language },
+    version: { name, url: `https://pokeapi.co/api/v2/version/${id}/` },
+  })
+  assert.deepEqual(
+    dexEntries([
+      entry('red', 1, 'Spits fire that\nis hot.'),
+      entry('blue', 2, 'SPITS FIRE\nthat is hot.'), // older games print some words in capitals
+      entry('x', 23, 'Feu.', 'fr'),
+      entry('heartgold', 15, 'It flies.'),
+      entry('legends-za', 47, 'Spits fire that is hot.'),
+    ]),
+    [
+      { games: 'Legends: Z-A · Blue · Red', text: 'Spits fire that is hot.' },
+      { games: 'HeartGold', text: 'It flies.' },
+    ]
+  )
 })

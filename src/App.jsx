@@ -3,6 +3,7 @@ import qUnown from './assets/qUnown.png'
 import './App.css'
 import {
   capitalize,
+  dexEntries,
   englishEffect,
   formatEvolutionCondition,
   idFromUrl,
@@ -355,6 +356,7 @@ function App() {
           effect: abilityEffects[i],
         })),
         description: flavorEntry ? joinLines(flavorEntry.flavor_text) : '',
+        dexEntries: dexEntries(speciesData.flavor_text_entries),
         captureRate: speciesData.capture_rate,
         baseHappiness: speciesData.base_happiness,
         growthRate: capitalize(spaceCase(speciesData.growth_rate.name)),
@@ -1025,6 +1027,20 @@ function App() {
                   </p>
                 )}
               </div>
+
+              {pokemon.dexEntries.length > 0 && (
+                <div className="panel wide">
+                  <h2 className="section-title">Pokedex Entries</h2>
+                  <ul className="place-list dex-list">
+                    {pokemon.dexEntries.map((entry) => (
+                      <li key={entry.text}>
+                        <strong>{entry.games}</strong>
+                        <span>{entry.text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           </div>
         )}

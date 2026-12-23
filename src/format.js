@@ -293,6 +293,8 @@ const VERSION_LABELS = {
   'red-japan': 'Red (Japan)',
   'green-japan': 'Green (Japan)',
   'blue-japan': 'Blue (Japan)',
+  'legends-arceus': 'Legends: Arceus',
+  'legends-za': 'Legends: Z-A',
 }
 
 const CATCH_LABELS = {
@@ -305,10 +307,9 @@ const CATCH_LABELS = {
 
 // Versions are single games, such as Red. PokeAPI numbers them by release, except
 // for the 1996 Japanese ones, which it added late.
-function sortVersions(versions) {
-  const release = ({ name, url }) => (name.endsWith('-japan') ? 0 : idFromUrl(url))
-  return versions.sort((a, b) => release(b) - release(a))
-}
+const release = ({ name, url }) => (name.endsWith('-japan') ? 0 : idFromUrl(url))
+
+const versionLabel = (name) => VERSION_LABELS[name] ?? titleCase(name)
 
 function placeName(area) {
   return titleCase(area.replace(/-area$/, '')).replace(/\b(b?\d+f|[ns][ew])\b/gi, (code) =>
@@ -320,10 +321,11 @@ function placeName(area) {
 export function placesByVersion(encounters) {
   const versions = encounters.flatMap((e) => e.version_details.map((v) => v.version))
   const unique = [...new Map(versions.map((v) => [v.name, v])).values()]
+  unique.sort((a, b) => release(b) - release(a))
 
-  return sortVersions(unique).map(({ name }) => ({
+  return unique.map(({ name }) => ({
     name,
-    label: VERSION_LABELS[name] ?? titleCase(name),
+    label: versionLabel(name),
     places: encounters
       .flatMap(({ location_area: area, version_details: found }) => {
         const details = found.find((v) => v.version.name === name)?.encounter_details
@@ -341,4 +343,17 @@ export function placesByVersion(encounters) {
       })
       .sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })),
   }))
+}
+
+// Every different English text, newest first, with the games that use it.
+export function dexEntries(texts) {
+  const entries = {}
+  const english = texts.filter(isEnglish).sort((a, b) => release(b.version) - release(a.version))
+  for (const { flavor_text, version } of english) {
+    const text = joinLines(flavor_text)
+    const key = text.toLowerCase().replace(/\s/g, '') // some games only differ in capitals
+    entries[key] ??= { games: [], text }
+    entries[key].games.push(versionLabel(version.name))
+  }
+  return Object.values(entries).map(({ games, text }) => ({ games: games.join(' · '), text }))
 }

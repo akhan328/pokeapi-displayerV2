@@ -753,6 +753,10 @@
     font-size: 14px;
 }
 
+.dex-list {
+    grid-template-columns: 1fr;
+}
+
 .place-list strong,
 .place-list span {
     display: block;
