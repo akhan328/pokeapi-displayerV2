@@ -45,6 +45,18 @@ const STAT_COMPARISONS = {
   '-1': 'Attack < Defense',
 }
 
+// PokeAPI's own names differ from the ones in the games.
+const EGG_GROUP_LABELS = {
+  water1: 'Water 1',
+  water2: 'Water 2',
+  water3: 'Water 3',
+  ground: 'Field',
+  plant: 'Grass',
+  humanshape: 'Human-Like',
+  indeterminate: 'Amorphous',
+  'no-eggs': 'Undiscovered',
+}
+
 const SPRITE_LABELS = [
   ['front_default', 'Front'],
   ['back_default', 'Back'],
@@ -66,6 +78,18 @@ function capitalize(text) {
 
 function spaceCase(text) {
   return text.replace(/-/g, ' ')
+}
+
+function titleCase(text) {
+  return text.split('-').map(capitalize).join(' ')
+}
+
+// "charizard-mega-x" becomes "Charizard (Mega X)", using the species' official English name.
+function pokemonLabel(name, species) {
+  const english = species.names.find((entry) => entry.language.name === 'en')
+  const label = english ? english.name : titleCase(species.name)
+  const form = name.slice(species.name.length + 1)
+  return form ? `${label} (${titleCase(form)})` : label
 }
 
 // Turns what people type ("#025", "Mr. Mime", "Flabébé") into PokeAPI's format.
@@ -228,7 +252,7 @@ function App() {
       if (search !== latestSearch.current) return
       setPokemon({
         id: data.id,
-        name: data.name,
+        label: pokemonLabel(data.name, speciesData),
         speciesId: idFromUrl(data.species.url),
         isDefault: data.is_default,
         order: data.order,
@@ -262,8 +286,10 @@ function App() {
           ? capitalize(spaceCase(speciesData.shape.name))
           : 'Unknown',
         color: capitalize(speciesData.color.name),
-        generation: capitalize(spaceCase(speciesData.generation.name)),
-        eggGroups: speciesData.egg_groups.map((g) => capitalize(g.name)),
+        generation: `Generation ${speciesData.generation.name.split('-')[1].toUpperCase()}`,
+        eggGroups: speciesData.egg_groups.map(
+          (g) => EGG_GROUP_LABELS[g.name] ?? capitalize(g.name)
+        ),
         hatchCounter: speciesData.hatch_counter,
         genderRate: speciesData.gender_rate,
         isLegendary: speciesData.is_legendary,
@@ -274,7 +300,7 @@ function App() {
           .filter((v) => v.pokemon.name !== data.name)
           .map((v) => ({
             name: v.pokemon.name,
-            label: capitalize(spaceCase(v.pokemon.name)),
+            label: pokemonLabel(v.pokemon.name, speciesData),
           })),
         moves: [...new Set(data.moves.map((m) => capitalize(spaceCase(m.move.name))))].sort(),
         cries: data.cries,
@@ -376,7 +402,7 @@ function App() {
         {!loading && pokemon && (
           <div className="pokemon-details">
             <div className="pokemon-header">
-              <h1 className="pokemon-name">{capitalize(pokemon.name)}</h1>
+              <h1 className="pokemon-name">{pokemon.label}</h1>
               <span className="pokemon-id">
                 #{String(pokemon.id).padStart(3, '0')}
               </span>
@@ -389,7 +415,7 @@ function App() {
               {pokemon.isBaby && <span className="flag-badge baby">Baby</span>}
             </div>
 
-            <img src={pokemon.image} className="pokemon-image" alt={pokemon.name} />
+            <img src={pokemon.image} className="pokemon-image" alt={pokemon.label} />
 
             <div className="type-list">
               {pokemon.types.map((type) => (
@@ -575,12 +601,12 @@ function App() {
                                 key={entry.name}
                                 disabled={isCurrent}
                                 onClick={() =>
-                                  selectPokemon(entry.id, capitalize(entry.name))
+                                  selectPokemon(entry.id, titleCase(entry.name))
                                 }
                               >
                                 <img src={`${ARTWORK_URL}${entry.id}.png`} alt={entry.name} />
                                 <span className="evolution-name">
-                                  {capitalize(entry.name)}
+                                  {titleCase(entry.name)}
                                 </span>
                                 {entry.condition && (
                                   <span className="evolution-condition">
