@@ -4,6 +4,7 @@ import './App.css'
 import {
   capitalize,
   formatEvolutionCondition,
+  joinLines,
   pokemonLabel,
   spaceCase,
   titleCase,
@@ -198,9 +199,7 @@ function App() {
           name: spaceCase(a.ability.name),
           hidden: a.is_hidden,
         })),
-        description: flavorEntry
-          ? flavorEntry.flavor_text.replace(/[\n\f]/g, ' ')
-          : '',
+        description: flavorEntry ? joinLines(flavorEntry.flavor_text) : '',
         captureRate: speciesData.capture_rate,
         baseHappiness: speciesData.base_happiness,
         growthRate: capitalize(spaceCase(speciesData.growth_rate.name)),

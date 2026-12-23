@@ -25,6 +25,14 @@ export function pokemonLabel(name, species) {
   return form ? `${label} (${titleCase(form)})` : label
 }
 
+// PokeAPI's descriptions keep the line breaks from the games.
+export function joinLines(text) {
+  return text
+    .replace(/\u00ad[\n\f]/g, '') // hidden hyphen: "be-comes" is one word
+    .replace(/(\S-)[\n\f]/g, '$1') // "10000-volt", but a dash like "move - not" keeps its space
+    .replace(/[\n\f]/g, ' ')
+}
+
 // Turns what people type ("#025", "Mr. Mime", "Flabébé") into PokeAPI's format.
 export function toApiName(text) {
   return text

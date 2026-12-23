@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { formatEvolutionCondition, pokemonLabel, toApiName } from './format.js'
+import { formatEvolutionCondition, joinLines, pokemonLabel, toApiName } from './format.js'
 
 // Small stand-ins for PokeAPI's data, holding only the parts the helpers read.
 const species = (name, english) => ({
@@ -36,6 +36,12 @@ test('labels use the official name, and searching a label finds the same Pokemon
     assert.equal(pokemonLabel(name, kind), expected)
     assert.equal(toApiName(expected), name)
   }
+})
+
+test('descriptions join words that were split across lines', () => {
+  assert.equal(joinLines('happiness be\u00ad\ncomes\fpleas\u00ad\nant'), 'happiness becomes pleasant')
+  assert.equal(joinLines('10000-\nvolt lightning\nbolts'), '10000-volt lightning bolts')
+  assert.equal(joinLines('doesn’t move -\nnot even a twitch'), 'doesn’t move - not even a twitch')
 })
 
 test('evolution labels use the default method, not the first one', () => {
