@@ -141,12 +141,14 @@ async function getEvolutionStages(evolutionChainUrl) {
 
 function App() {
   const searchBox = useRef(null)
+  const latestSearch = useRef(0) // replies from any older search are ignored
 
   const [pokemon, setPokemon] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
 
   async function getPokemon(name) {
+    const search = ++latestSearch.current
     setLoading(true)
     setError(null)
 
@@ -200,6 +202,7 @@ function App() {
         })
       }
 
+      if (search !== latestSearch.current) return
       setPokemon({
         id: data.id,
         name: data.name,
@@ -256,10 +259,11 @@ function App() {
         evolutionStages,
       })
     } catch (err) {
+      if (search !== latestSearch.current) return
       setPokemon(null)
       setError(err.message)
     } finally {
-      setLoading(false)
+      if (search === latestSearch.current) setLoading(false)
     }
   }
 
@@ -283,6 +287,8 @@ function App() {
   }
 
   function handleClear() {
+    latestSearch.current++
+    setLoading(false)
     setPokemon(null)
     setError(null)
     if (searchBox.current) {
