@@ -1,6 +1,9 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import qUnown from './assets/qUnown.png'
 import './App.css'
+import Browse from './Browse.jsx'
+import { ARTWORK_URL, SPRITE_URL, STAT_LABELS, TYPE_COLORS } from './constants.js'
+import { getEveryone } from './everyone.js'
 import {
   capitalize,
   dexEntries,
@@ -27,42 +30,9 @@ const API_URL = 'https://pokeapi.co/api/v2/pokemon/'
 const SPECIES_URL = 'https://pokeapi.co/api/v2/pokemon-species/'
 const MOVE_URL = 'https://pokeapi.co/api/v2/move/'
 const FORM_URL = 'https://pokeapi.co/api/v2/pokemon-form/'
-// Pictures are named by species id, so evolutions don't need a request each.
-const SPRITE_URL = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'
-const ARTWORK_URL = `${SPRITE_URL}other/official-artwork/`
-
-const TYPE_COLORS = {
-  normal: '#A8A77A',
-  fire: '#EE8130',
-  water: '#6390F0',
-  electric: '#F7D02C',
-  grass: '#7AC74C',
-  ice: '#96D9D6',
-  fighting: '#C22E28',
-  poison: '#A33EA1',
-  ground: '#E2BF65',
-  flying: '#A98FF3',
-  psychic: '#F95587',
-  bug: '#A6B91A',
-  rock: '#B6A136',
-  ghost: '#735797',
-  dragon: '#6F35FC',
-  dark: '#705746',
-  steel: '#B7B7CE',
-  fairy: '#D685AD',
-}
 
 // White text is only readable on these; the other type colors need dark text.
 const WHITE_TEXT_TYPES = ['fighting', 'poison', 'ghost', 'dragon', 'dark']
-
-const STAT_LABELS = {
-  hp: 'HP',
-  attack: 'Attack',
-  defense: 'Defense',
-  'special-attack': 'Sp. Atk',
-  'special-defense': 'Sp. Def',
-  speed: 'Speed',
-}
 
 // PokeAPI's own names differ from the ones in the games.
 const EGG_GROUP_LABELS = {
@@ -86,6 +56,9 @@ const SPRITE_LABELS = [
   ['front_shiny_female', 'Shiny Female'],
   ['back_shiny_female', 'Shiny Female Back'],
 ]
+
+// Pages other than a single Pokemon, opened with an address like ?page=browse.
+const PAGES = { browse: 'Browse all' }
 
 async function getEvolutionStages(evolutionChainUrl) {
   const response = await fetch(evolutionChainUrl)
@@ -259,6 +232,9 @@ function App() {
   const [move, setMove] = useState(null) // open in the pop-up: { name, data, machine, failed }
   const [names, setNames] = useState([]) // suggestions for the search box
   const [lastId, setLastId] = useState(0) // highest Pokedex number
+  const [page, setPage] = useState(null) // one of PAGES
+  const [everyone, setEveryone] = useState(null) // loaded when a page first needs it
+  const [filters, setFilters] = useState({ type: '', generation: '', sort: '', min: '' }) // browse
 
   async function getPokemon(name) {
     const search = ++latestSearch.current
@@ -431,14 +407,36 @@ function App() {
     }
   }
 
+  async function loadEveryone() {
+    const search = ++latestSearch.current
+    setLoading(true)
+    try {
+      setEveryone(await getEveryone())
+    } catch (err) {
+      console.error(err)
+      if (search === latestSearch.current) {
+        setError("Couldn't load the list of Pokemon from PokeAPI. Please try again.")
+      }
+    } finally {
+      if (search === latestSearch.current) setLoading(false)
+    }
+  }
+
   // The address (?pokemon=charizard) decides what is shown, so that links, refresh,
   // Back and Forward all work.
   function nameInAddress() {
     return toApiName(new URLSearchParams(window.location.search).get('pokemon') ?? '')
   }
 
+  function pageInAddress() {
+    const name = new URLSearchParams(window.location.search).get('page')
+    return Object.keys(PAGES).find((p) => p === name) ?? null
+  }
+
   function showAddress() {
     const name = nameInAddress()
+    const newPage = name ? null : pageInAddress()
+    setPage(newPage)
     if (name) {
       getPokemon(name)
     } else {
@@ -446,14 +444,20 @@ function App() {
       setLoading(false)
       setPokemon(null)
       setError(null)
+      if (newPage && !everyone) loadEveryone()
     }
   }
 
   function goTo(name) {
-    if (String(name) !== nameInAddress()) {
+    if (page || String(name) !== nameInAddress()) {
       const address = name ? `?pokemon=${encodeURIComponent(name)}` : window.location.pathname
       window.history.pushState(null, '', address)
     }
+    showAddress()
+  }
+
+  function openPage(name) {
+    window.history.pushState(null, '', `?page=${name}`)
     showAddress()
   }
 
@@ -544,7 +548,7 @@ function App() {
 
   return (
     <>
-      <div className={`card${!pokemon ? ' card--compact' : ''}`}>
+      <div className={`card${!pokemon && !page ? ' card--compact' : ''}`}>
         <div className="card-top">
           <div className="card-lights">
             <span className="card-light card-light--main" />
@@ -552,7 +556,7 @@ function App() {
             <span className="card-light card-light--yellow" />
             <span className="card-light card-light--green" />
           </div>
-          {(pokemon || error) && (
+          {(pokemon || page || error) && (
             <button
               className="card-close-button"
               onClick={handleClear}
@@ -621,10 +625,26 @@ function App() {
           )}
         </div>
 
-        {!loading && !error && !pokemon && (
+        {!loading && !error && page === 'browse' && (
+          <Browse
+            everyone={everyone}
+            filters={filters}
+            onFilter={setFilters}
+            onSelect={selectPokemon}
+          />
+        )}
+
+        {!loading && !error && !pokemon && !page && (
           <div className="empty-state">
             <img src={qUnown} className="empty-image" alt="" />
             <p>Search for a Pokemon to see its details</p>
+            <nav className="browse" aria-label="More pages">
+              {Object.entries(PAGES).map(([name, label]) => (
+                <button key={name} className="browse-button" onClick={() => openPage(name)}>
+                  {label}
+                </button>
+              ))}
+            </nav>
           </div>
         )}
 

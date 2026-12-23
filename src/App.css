@@ -166,6 +166,7 @@
 
 .browse {
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
     gap: 6px;
 }
@@ -630,7 +631,7 @@
 
 .sprite-gallery {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(90px, 40%), 1fr));
     gap: 14px;
 }
 
@@ -653,13 +654,13 @@
     overflow-y: auto;
 }
 
-.looks .sprite-item {
+button.sprite-item {
     border: 2px solid transparent;
     cursor: pointer;
 }
 
-.looks .sprite-item:hover,
-.looks .sprite-item[aria-pressed='true'] {
+button.sprite-item:hover,
+button.sprite-item[aria-pressed='true'] {
     border-color: #2f5c9e;
 }
 
@@ -678,6 +679,7 @@
     text-transform: uppercase;
     letter-spacing: 0.06em;
     text-align: center;
+    overflow-wrap: anywhere;
 }
 
 .game-select {
@@ -769,6 +771,27 @@
 .place-list span {
     color: #555;
     font-size: 13px;
+}
+
+.page {
+    margin-top: 14px;
+}
+
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.filters label {
+    display: grid;
+    gap: 4px;
+    color: #555;
+    font-size: 13px;
+}
+
+.found {
+    margin: 16px 0 12px;
 }
 
 .attribution {
