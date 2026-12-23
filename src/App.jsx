@@ -35,6 +35,13 @@ const STAT_LABELS = {
   speed: 'Speed',
 }
 
+// Hitmonlee, Hitmonchan and Hitmontop depend on which stat is higher.
+const STAT_COMPARISONS = {
+  1: 'Attack > Defense',
+  0: 'Attack = Defense',
+  '-1': 'Attack < Defense',
+}
+
 const SPRITE_LABELS = [
   ['front_default', 'Front'],
   ['back_default', 'Back'],
@@ -71,7 +78,8 @@ function toApiName(text) {
     .replace(/^0+(?=\d)/, '')
 }
 
-function formatEvolutionCondition(details) {
+function formatEvolutionCondition(methods) {
+  const details = methods.find((m) => m.is_default) ?? methods[0]
   if (!details) return null
   const parts = []
   if (details.min_level) parts.push(`Level ${details.min_level}`)
@@ -81,7 +89,32 @@ function formatEvolutionCondition(details) {
   if (details.min_beauty) parts.push(`Beauty ${details.min_beauty}+`)
   if (details.time_of_day) parts.push(capitalize(details.time_of_day))
   if (details.known_move) parts.push(`Know ${capitalize(spaceCase(details.known_move.name))}`)
-  if (details.trigger && details.trigger.name === 'trade') parts.push('Trade')
+  if (details.known_move_type) parts.push(`Know a ${capitalize(details.known_move_type.name)} move`)
+  if (details.used_move) {
+    const style = details.trigger?.name === 'agile-style-move' ? ' in agile style' : ''
+    parts.push(`Use ${capitalize(spaceCase(details.used_move.name))} ${details.min_move_count} times${style}`)
+  }
+  if (details.min_steps) parts.push(`Walk ${details.min_steps} steps`)
+  if (details.min_damage_taken) {
+    const kind = details.trigger?.name === 'recoil-damage' ? 'recoil damage' : 'damage'
+    parts.push(`Take ${details.min_damage_taken} ${kind}`)
+  }
+  // If methods differ by gender, both evolve and gender only picks the form (e.g. Meowstic).
+  if (details.gender && methods.every((m) => m.gender === details.gender)) {
+    parts.push(details.gender === 1 ? 'Female' : 'Male')
+  }
+  if (details.relative_physical_stats !== null) {
+    parts.push(STAT_COMPARISONS[details.relative_physical_stats])
+  }
+  if (details.party_species) parts.push(`With ${capitalize(spaceCase(details.party_species.name))} in party`)
+  if (details.party_type) parts.push(`With a ${capitalize(details.party_type.name)} type in party`)
+  if (details.location) parts.push(`At ${capitalize(spaceCase(details.location.name))}`)
+  if (details.needs_overworld_rain) parts.push('While raining')
+  if (details.turn_upside_down) parts.push('Console upside down')
+  if (details.needs_multiplayer) parts.push('In multiplayer')
+  if (details.trigger && details.trigger.name === 'trade') {
+    parts.push(details.trade_species ? `Trade for ${capitalize(spaceCase(details.trade_species.name))}` : 'Trade')
+  }
   if (details.trigger && details.trigger.name === 'shed') parts.push('Has empty slot')
   if (parts.length === 0 && details.trigger) {
     parts.push(capitalize(spaceCase(details.trigger.name)))
@@ -109,7 +142,7 @@ async function getEvolutionStages(evolutionChainUrl) {
       node.evolves_to.forEach((child) => {
         nextNodes.push({
           node: child,
-          condition: formatEvolutionCondition(child.evolution_details[0]),
+          condition: formatEvolutionCondition(child.evolution_details),
         })
       })
     })
