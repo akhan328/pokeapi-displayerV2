@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { filterPokemon, listEveryone } from './everyone.js'
+import { filterPokemon, findPokemon, listEveryone } from './everyone.js'
 
 const row = (id, name, species, generation, types, stats) => ({
   id,
@@ -29,6 +29,7 @@ test('each Pokemon gets a label, its types, generation and stats', () => {
   assert.deepEqual(everyone[4], {
     id: 10103,
     name: 'vulpix-alola',
+    species: 'vulpix',
     speciesId: 37,
     label: 'Vulpix (Alola)',
     generation: 'I',
@@ -48,6 +49,20 @@ test('each Pokemon gets a label, its types, generation and stats', () => {
 
 test('browsing is in Pokedex order, without forms that only look different', () => {
   assert.deepEqual(names({}), ['pikachu', 'vulpix', 'vulpix-alola', 'zorua'])
+})
+
+test('a Pokemon is found by name, form, number, or species', () => {
+  const find = (text) => findPokemon(everyone, text)?.name
+  assert.equal(find(' Pikachu '), 'pikachu')
+  assert.equal(find('Vulpix Alola'), 'vulpix-alola')
+  assert.equal(find('570'), 'zorua')
+  assert.equal(find('pikachoo'), undefined)
+  const deoxys = { id: 386, name: 'deoxys', names: [] }
+  const forms = listEveryone([
+    row(386, 'deoxys-normal', deoxys, 'iii', ['psychic'], [50, 150, 50, 150, 50, 150]),
+    row(10001, 'deoxys-attack', deoxys, 'iii', ['psychic'], [50, 180, 20, 180, 20, 150]),
+  ])
+  assert.equal(findPokemon(forms, 'Deoxys').name, 'deoxys-normal')
 })
 
 test('browsing filters by type, generation and stats', () => {

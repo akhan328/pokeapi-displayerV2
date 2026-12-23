@@ -31,3 +31,5 @@ export const STAT_LABELS = {
   'special-defense': 'Sp. Def',
   speed: 'Speed',
 }
+
+export const ALL_STATS = { ...STAT_LABELS, total: 'Total' }

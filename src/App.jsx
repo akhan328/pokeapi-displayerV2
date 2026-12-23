@@ -2,8 +2,9 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import qUnown from './assets/qUnown.png'
 import './App.css'
 import Browse from './Browse.jsx'
-import { ARTWORK_URL, SPRITE_URL, STAT_LABELS, TYPE_COLORS } from './constants.js'
-import { getEveryone } from './everyone.js'
+import Compare from './Compare.jsx'
+import { ARTWORK_URL, SPRITE_URL, STAT_LABELS } from './constants.js'
+import { findPokemon, getEveryone } from './everyone.js'
 import {
   capitalize,
   dexEntries,
@@ -25,14 +26,12 @@ import {
   toApiName,
   typeMatchups,
 } from './format.js'
+import TypeBadge from './TypeBadge.jsx'
 
 const API_URL = 'https://pokeapi.co/api/v2/pokemon/'
 const SPECIES_URL = 'https://pokeapi.co/api/v2/pokemon-species/'
 const MOVE_URL = 'https://pokeapi.co/api/v2/move/'
 const FORM_URL = 'https://pokeapi.co/api/v2/pokemon-form/'
-
-// White text is only readable on these; the other type colors need dark text.
-const WHITE_TEXT_TYPES = ['fighting', 'poison', 'ghost', 'dragon', 'dark']
 
 // PokeAPI's own names differ from the ones in the games.
 const EGG_GROUP_LABELS = {
@@ -58,7 +57,7 @@ const SPRITE_LABELS = [
 ]
 
 // Pages other than a single Pokemon, opened with an address like ?page=browse.
-const PAGES = { browse: 'Browse all' }
+const PAGES = { browse: 'Browse all', compare: 'Compare' }
 
 async function getEvolutionStages(evolutionChainUrl) {
   const response = await fetch(evolutionChainUrl)
@@ -130,20 +129,6 @@ async function getMachine({ machines }, game) {
   const entry = machines.find((m) => m.version_group.name === game)
   if (!entry) return
   return (await fetchJson(entry.machine.url)).item.name.toUpperCase()
-}
-
-function TypeBadge({ type }) {
-  return (
-    <span
-      className="type-badge"
-      style={{
-        background: TYPE_COLORS[type] ?? '#aaa',
-        color: WHITE_TEXT_TYPES.includes(type) ? 'white' : '#20211f',
-      }}
-    >
-      {capitalize(type)}
-    </span>
-  )
 }
 
 function GamePicker({ label, games, value, onChange }) {
@@ -233,6 +218,7 @@ function App() {
   const [names, setNames] = useState([]) // suggestions for the search box
   const [lastId, setLastId] = useState(0) // highest Pokedex number
   const [page, setPage] = useState(null) // one of PAGES
+  const [picked, setPicked] = useState([]) // names in the address of pages like Compare
   const [everyone, setEveryone] = useState(null) // loaded when a page first needs it
   const [filters, setFilters] = useState({ type: '', generation: '', sort: '', min: '' }) // browse
 
@@ -437,6 +423,7 @@ function App() {
     const name = nameInAddress()
     const newPage = name ? null : pageInAddress()
     setPage(newPage)
+    setPicked((new URLSearchParams(window.location.search).get('names') ?? '').split(','))
     if (name) {
       getPokemon(name)
     } else {
@@ -456,8 +443,9 @@ function App() {
     showAddress()
   }
 
-  function openPage(name) {
-    window.history.pushState(null, '', `?page=${name}`)
+  function openPage(name, picks = []) {
+    const names = picks.length > 0 ? `&names=${picks.join()}` : ''
+    window.history.pushState(null, '', `?page=${name}${names}`)
     showAddress()
   }
 
@@ -538,6 +526,8 @@ function App() {
     return `${male}% Male / ${female}% Female`
   }
 
+  const findPicked = (max) =>
+    picked.flatMap((name) => findPokemon(everyone, name) ?? []).slice(0, max)
   const picture = look ?? pokemon
   const canAnimate = pokemon?.animatedSprites.length > 0
   const places = pokemon?.places?.find((p) => p.name === version) ?? pokemon?.places?.[0]
@@ -634,6 +624,14 @@ function App() {
           />
         )}
 
+        {!loading && !error && page === 'compare' && (
+          <Compare
+            everyone={everyone}
+            picked={findPicked(2)}
+            onPick={(picks) => openPage('compare', picks.map((p) => p.name))}
+          />
+        )}
+
         {!loading && !error && !pokemon && !page && (
           <div className="empty-state">
             <img src={qUnown} className="empty-image" alt="" />
@@ -685,6 +683,12 @@ function App() {
                   {look === pokemon.genders.female ? 'Show male' : 'Show female'}
                 </button>
               )}
+              <button
+                className="browse-button"
+                onClick={() => openPage('compare', [nameInAddress()])}
+              >
+                Compare
+              </button>
             </div>
 
             <div className="type-list">

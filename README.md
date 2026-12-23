@@ -16,6 +16,7 @@ A second pass at my original `pokeapi-displayer` project, this time rebuilt with
 - Pokedex entries from every game, and names in other languages
 - Where to catch each Pokemon in every game up to Sword and Shield
 - Browse every Pokemon and filter by type, generation, or stats
+- Compare two Pokemon side by side
 - Name suggestions while typing, plus Previous, Next, and Random buttons
 - A link for every Pokemon and form that works with refresh, Back, and Forward
 - A shiny toggle for the main artwork, and a male/female one for Pokemon that differ

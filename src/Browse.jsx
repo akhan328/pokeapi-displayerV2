@@ -1,8 +1,6 @@
-import { SPRITE_URL, STAT_LABELS, TYPE_COLORS } from './constants.js'
+import { ALL_STATS, SPRITE_URL, TYPE_COLORS } from './constants.js'
 import { filterPokemon } from './everyone.js'
 import { capitalize } from './format.js'
-
-const SORTS = { ...STAT_LABELS, total: 'Total' }
 
 function Browse({ everyone, filters, onFilter, onSelect }) {
   const found = filterPokemon(everyone, filters)
@@ -42,7 +40,7 @@ function Browse({ everyone, filters, onFilter, onSelect }) {
           Sort by
           <select name="sort" className="browse-button" value={filters.sort} onChange={change}>
             <option value="">Number</option>
-            {Object.entries(SORTS).map(([stat, label]) => (
+            {Object.entries(ALL_STATS).map(([stat, label]) => (
               <option key={stat} value={stat}>
                 {label}
               </option>
@@ -73,7 +71,7 @@ function Browse({ everyone, filters, onFilter, onSelect }) {
             <span>{p.label}</span>
             <span>
               {filters.sort
-                ? `${SORTS[filters.sort]} ${p.stats[filters.sort]}`
+                ? `${ALL_STATS[filters.sort]} ${p.stats[filters.sort]}`
                 : `#${String(p.speciesId).padStart(3, '0')}`}
             </span>
           </button>

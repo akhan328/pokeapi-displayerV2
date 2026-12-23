@@ -1,5 +1,5 @@
 import { STAT_LABELS } from './constants.js'
-import { pokemonLabel } from './format.js'
+import { pokemonLabel, toApiName } from './format.js'
 
 const GRAPHQL_URL = 'https://graphql.pokeapi.co/v1beta2'
 
@@ -45,6 +45,7 @@ export function listEveryone(rows) {
     return {
       id,
       name,
+      species: species.name,
       speciesId: species.id,
       label: pokemonLabel(name, species),
       generation: species.generation.name.split('-')[1].toUpperCase(),
@@ -68,4 +69,12 @@ export function filterPokemon(everyone, { type, generation, sort, min }) {
         (!sort || p.stats[sort] >= Number(min))
     )
     .sort((a, b) => (sort && b.stats[sort] - a.stats[sort]) || a.speciesId - b.speciesId)
+}
+
+export function findPokemon(everyone, text) {
+  const name = toApiName(text)
+  return (
+    everyone.find((p) => p.name === name || String(p.id) === name) ??
+    everyone.find((p) => p.species === name) // "deoxys" is only listed by form; the default is first
+  )
 }
