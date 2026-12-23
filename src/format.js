@@ -5,6 +5,29 @@ const STAT_COMPARISONS = {
   '-1': 'Attack < Defense',
 }
 
+const METHOD_LABELS = {
+  'level-up': 'Level up',
+  machine: 'TM',
+  egg: 'Breeding',
+  tutor: 'Move tutor',
+  reminder: 'Move reminder',
+}
+
+const GAME_LABELS = {
+  'ultra-sun-ultra-moon': 'Ultra Sun & Ultra Moon',
+  'omega-ruby-alpha-sapphire': 'Omega Ruby & Alpha Sapphire',
+  'lets-go-pikachu-lets-go-eevee': "Let's Go, Pikachu! & Eevee!",
+  'sword-shield': 'Sword & Shield',
+  'brilliant-diamond-shining-pearl': 'Brilliant Diamond & Shining Pearl',
+  'legends-arceus': 'Legends: Arceus',
+  'scarlet-violet': 'Scarlet & Violet',
+  'legends-za': 'Legends: Z-A',
+}
+
+export function idFromUrl(url) {
+  return Number(url.split('/').filter(Boolean).pop())
+}
+
 export function capitalize(text) {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
@@ -104,4 +127,40 @@ export function typeMatchups(types) {
   return [4, 2, 0.5, 0.25, 0]
     .map((by) => [by, Object.keys(damage).filter((name) => damage[name] === by)])
     .filter(([, names]) => names.length > 0)
+}
+
+// Moves differ between games, so this uses the newest game that has level-up moves.
+export function groupMoves(moves) {
+  const learned = moves.flatMap(({ move, version_group_details: details }) =>
+    details.map((d) => ({
+      name: capitalize(spaceCase(move.name)),
+      level: d.level_learned_at,
+      method: d.move_learn_method.name,
+      game: d.version_group,
+    }))
+  )
+  const [newest] = learned
+    // PokeAPI added the 1996 Japanese games late, so their ids look like the newest.
+    .filter((m) => m.method === 'level-up' && !m.game.name.endsWith('-japan'))
+    .map((m) => m.game)
+    .sort((a, b) => idFromUrl(b.url) - idFromUrl(a.url))
+  if (!newest) return null
+
+  const inGame = learned
+    .filter((m) => m.game.name === newest.name)
+    .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
+  const methods = new Set([...Object.keys(METHOD_LABELS), ...inGame.map((m) => m.method)])
+  const groups = [...methods].map((method) => {
+    const names = inGame
+      .filter((m) => m.method === method)
+      .map(({ name, level }) => {
+        if (method !== 'level-up') return name
+        return level ? `Lv ${level}: ${name}` : `Evolving: ${name}`
+      })
+    return [METHOD_LABELS[method] ?? capitalize(spaceCase(method)), [...new Set(names)]]
+  })
+  return {
+    game: GAME_LABELS[newest.name] ?? titleCase(newest.name),
+    groups: groups.filter(([, names]) => names.length > 0),
+  }
 }

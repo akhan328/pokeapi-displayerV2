@@ -624,6 +624,15 @@
     text-align: center;
 }
 
+.move-groups {
+    display: grid;
+    gap: 18px;
+}
+
+.move-groups h3 {
+    margin: 0 0 8px;
+}
+
 .move-list {
     display: flex;
     flex-wrap: wrap;

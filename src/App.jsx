@@ -4,6 +4,8 @@ import './App.css'
 import {
   capitalize,
   formatEvolutionCondition,
+  groupMoves,
+  idFromUrl,
   joinLines,
   pokemonLabel,
   spaceCase,
@@ -73,10 +75,6 @@ const SPRITE_LABELS = [
   ['front_shiny_female', 'Shiny Female'],
   ['back_shiny_female', 'Shiny Female Back'],
 ]
-
-function idFromUrl(url) {
-  return Number(url.split('/').filter(Boolean).pop())
-}
 
 async function getEvolutionStages(evolutionChainUrl) {
   const response = await fetch(evolutionChainUrl)
@@ -252,7 +250,7 @@ function App() {
             name: v.pokemon.name,
             label: pokemonLabel(v.pokemon.name, speciesData),
           })),
-        moves: [...new Set(data.moves.map((m) => capitalize(spaceCase(m.move.name))))].sort(),
+        moves: groupMoves(data.moves),
         cries: data.cries,
         sprites,
         evolutionStages,
@@ -693,18 +691,27 @@ function App() {
                 </div>
               </div>
 
-              <div className="panel wide">
-                <h2 className="section-title">
-                  Moves ({pokemon.moves.length})
-                </h2>
-                <div className="move-list">
-                  {pokemon.moves.map((move) => (
-                    <span key={move} className="move-badge">
-                      {move}
-                    </span>
-                  ))}
+              {pokemon.moves && (
+                <div className="panel wide">
+                  <h2 className="section-title">Moves in {pokemon.moves.game}</h2>
+                  <div className="move-groups">
+                    {pokemon.moves.groups.map(([method, moves]) => (
+                      <div key={method}>
+                        <h3 className="info-label">
+                          {method} ({moves.length})
+                        </h3>
+                        <div className="move-list">
+                          {moves.map((move) => (
+                            <span key={move} className="move-badge">
+                              {move}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
         )}

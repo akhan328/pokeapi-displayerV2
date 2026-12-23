@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   formatEvolutionCondition,
+  groupMoves,
   joinLines,
   pokemonLabel,
   toApiName,
@@ -106,4 +107,28 @@ test('type matchups multiply across both types', () => {
     [0, ['ground']], // immune, even though fire is weak to it
   ] // ice is left out: weak and resistant cancel out
   assert.deepEqual(typeMatchups([fire, flying]), charizard)
+})
+
+test('moves are grouped by how they are learned, in the newest game that has levels', () => {
+  const learn = (method, level, game, id) => ({
+    level_learned_at: level,
+    move_learn_method: { name: method },
+    version_group: { name: game, url: `https://pokeapi.co/api/v2/version-group/${id}/` },
+  })
+  const move = (name, ...details) => ({ move: { name }, version_group_details: details })
+  const charizard = [
+    move('scary-face', learn('level-up', 39, 'scarlet-violet', 25), learn('machine', 0, 'scarlet-violet', 25)),
+    move('dragon-breath', learn('level-up', 12, 'scarlet-violet', 25), learn('level-up', 9, 'sword-shield', 20)),
+    move('air-slash', learn('level-up', 0, 'scarlet-violet', 25)),
+    move('fly', learn('train', 0, 'champions', 32), learn('machine', 0, 'scarlet-violet', 25)),
+    move('cut', learn('level-up', 1, 'blue-japan', 29)), // a 1996 game with a high id
+  ]
+  assert.deepEqual(groupMoves(charizard), {
+    game: 'Scarlet & Violet',
+    groups: [
+      ['Level up', ['Evolving: Air slash', 'Lv 12: Dragon breath', 'Lv 39: Scary face']],
+      ['TM', ['Fly', 'Scary face']],
+    ],
+  })
+  assert.equal(groupMoves([]), null) // Gigantamax forms have no moves listed
 })
