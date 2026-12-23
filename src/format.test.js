@@ -4,6 +4,7 @@ import {
   dexEntries,
   englishEffect,
   formatEvolutionCondition,
+  heldItem,
   joinLines,
   listLooks,
   megaBase,
@@ -329,6 +330,14 @@ test('places are listed by game, newest first, with methods and levels', () => {
     { name: 'Mt Moon B1F', details: 'Fixed encounter, Lv 30' },
   ])
   assert.deepEqual(placesByVersion([]), [])
+
+  // PokeAPI added XD late too: it came out before Diamond.
+  const [xd, diamond] = [version('xd', 20), version('diamond', 12)]
+  const order = placesByVersion([area('a-area', found(xd, ['walk', 1, 1]), found(diamond, ['walk', 1, 1]), found(red, ['walk', 1, 1]))])
+  assert.deepEqual(
+    order.map((game) => game.name),
+    ['diamond', 'xd', 'red']
+  )
 })
 
 test('Pokedex entries are newest first, and games with the same text share one', () => {
@@ -350,4 +359,16 @@ test('Pokedex entries are newest first, and games with the same text share one',
       { games: 'HeartGold', text: 'It flies.' },
     ]
   )
+})
+
+test('held items show the chance from the newest game', () => {
+  const chance = (name, id, rarity) => ({
+    rarity,
+    version: { name, url: `https://pokeapi.co/api/v2/version/${id}/` },
+  })
+  const oranBerry = {
+    item: { name: 'oran-berry' },
+    version_details: [chance('ruby', 7, 5), chance('white', 18, 50), chance('xd', 20, 100)],
+  }
+  assert.deepEqual(heldItem(oranBerry), { name: 'Oran berry', chance: '50% chance in White' })
 })

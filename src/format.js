@@ -305,9 +305,16 @@ const CATCH_LABELS = {
   'npc-trade': 'in-game trade',
 }
 
-// Versions are single games, such as Red. PokeAPI numbers them by release, except
-// for the 1996 Japanese ones, which it added late.
-const release = ({ name, url }) => (name.endsWith('-japan') ? 0 : idFromUrl(url))
+// Versions are single games, such as Red. PokeAPI numbers them by release, except for these
+// ones it added late: Colosseum and XD go between LeafGreen (11) and Diamond (12).
+const LATE_VERSIONS = {
+  colosseum: 11.1,
+  xd: 11.2,
+  'red-japan': 0,
+  'green-japan': 0,
+  'blue-japan': 0,
+}
+const release = ({ name, url }) => LATE_VERSIONS[name] ?? idFromUrl(url)
 
 const versionLabel = (name) => VERSION_LABELS[name] ?? titleCase(name)
 
@@ -356,4 +363,12 @@ export function dexEntries(texts) {
     entries[key].games.push(versionLabel(version.name))
   }
   return Object.values(entries).map(({ games, text }) => ({ games: games.join(' · '), text }))
+}
+
+export function heldItem({ item, version_details: details }) {
+  const [newest] = [...details].sort((a, b) => release(b.version) - release(a.version))
+  return {
+    name: capitalize(spaceCase(item.name)),
+    chance: `${newest.rarity}% chance in ${versionLabel(newest.version.name)}`,
+  }
 }

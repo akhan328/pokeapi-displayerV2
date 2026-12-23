@@ -6,6 +6,7 @@ import {
   dexEntries,
   englishEffect,
   formatEvolutionCondition,
+  heldItem,
   idFromUrl,
   joinLines,
   listLooks,
@@ -377,7 +378,7 @@ function App() {
         isLegendary: speciesData.is_legendary,
         isMythical: speciesData.is_mythical,
         isBaby: speciesData.is_baby,
-        heldItems: data.held_items.map((h) => capitalize(spaceCase(h.item.name))),
+        heldItems: data.held_items.map(heldItem),
         varieties: speciesData.varieties
           .filter((v) => v.pokemon.name !== data.name)
           .map((v) => ({
@@ -800,13 +801,12 @@ function App() {
                 {pokemon.heldItems.length > 0 && (
                   <>
                     <h2 className="section-title">Held Items</h2>
-                    <div className="ability-list">
-                      {pokemon.heldItems.map((item) => (
-                        <span key={item} className="ability-badge item">
-                          {item}
-                        </span>
-                      ))}
-                    </div>
+                    {pokemon.heldItems.map((item) => (
+                      <div key={item.name} className="ability">
+                        <span className="ability-badge item">{item.name}</span>
+                        <p>{item.chance}</p>
+                      </div>
+                    ))}
                   </>
                 )}
 
