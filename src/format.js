@@ -253,3 +253,23 @@ export function statChanges(before, after) {
     })
     .filter(({ from, to }) => from !== to)
 }
+
+// These have a pattern for what they evolve into (or came from) but look the same themselves.
+const ONE_LOOK = ['mothim', 'scatterbug', 'spewpa']
+
+// Looks that change little more than the picture, such as Unown's letters. PokeAPI names the
+// pictures "<id>.png" for the usual look and "<id>-<look>.png" for the others.
+export function listLooks({ id, species, forms }) {
+  if (forms.length < 2 || ONE_LOOK.includes(species.name)) return []
+  const usual = species.name === 'xerneas' ? 'xerneas-neutral' : forms[0].name
+  return forms
+    .filter(({ name }) => name !== 'arceus-unknown') // never released, so it has no picture
+    .map(({ name }) => {
+      const look = name.slice(species.name.length + 1)
+      return {
+        name,
+        title: titleCase(look) || 'Normal',
+        file: name === usual ? `${id}` : `${id}-${look}`,
+      }
+    })
+}

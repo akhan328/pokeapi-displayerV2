@@ -6,6 +6,7 @@ import {
   formatEvolutionCondition,
   idFromUrl,
   joinLines,
+  listLooks,
   megaBase,
   moveDetails,
   movesByGame,
@@ -22,8 +23,8 @@ const SPECIES_URL = 'https://pokeapi.co/api/v2/pokemon-species/'
 const MOVE_URL = 'https://pokeapi.co/api/v2/move/'
 const FORM_URL = 'https://pokeapi.co/api/v2/pokemon-form/'
 // Pictures are named by species id, so evolutions don't need a request each.
-const ARTWORK_URL =
-  'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/'
+const SPRITE_URL = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'
+const ARTWORK_URL = `${SPRITE_URL}other/official-artwork/`
 
 const TYPE_COLORS = {
   normal: '#A8A77A',
@@ -229,6 +230,7 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [shiny, setShiny] = useState(false)
+  const [look, setLook] = useState(null) // picked in the looks panel
   const [game, setGame] = useState(null) // picked in the moves panel, kept for the next Pokemon
   const [move, setMove] = useState(null) // open in the pop-up: { name, data, machine, failed }
   const [names, setNames] = useState([]) // suggestions for the search box
@@ -303,6 +305,7 @@ function App() {
       // Links use the real name, even if the search was "25".
       window.history.replaceState(null, '', `?pokemon=${data.name}`)
       setShiny(false)
+      setLook(null)
       setMove(null)
       setPokemon({
         label: pokemonLabel(data.name, speciesData),
@@ -355,6 +358,14 @@ function App() {
           })),
         moves: movesByGame(data.moves),
         cries: data.cries,
+        looks: listLooks(data).map(({ name, title, file }) => ({
+          name,
+          title,
+          label: pokemonLabel(name, speciesData),
+          sprite: `${SPRITE_URL}${file}.png`,
+          image: `${ARTWORK_URL}${file}.png`,
+          shinyImage: `${ARTWORK_URL}shiny/${file}.png`,
+        })),
         sprites,
         evolutionStages,
         matchups,
@@ -473,6 +484,7 @@ function App() {
     return `${male}% Male / ${female}% Female`
   }
 
+  const picture = look ?? pokemon
   const moves =
     pokemon?.moves.find((m) => m.name === game) ??
     pokemon?.moves.find((m) => m.hasLevels) ??
@@ -581,9 +593,9 @@ function App() {
             </div>
 
             <img
-              src={shiny ? pokemon.shinyImage : pokemon.image}
+              src={shiny ? picture.shinyImage : picture.image}
               className="pokemon-image"
-              alt={shiny ? `Shiny ${pokemon.label}` : pokemon.label}
+              alt={shiny ? `Shiny ${picture.label}` : picture.label}
             />
             {pokemon.shinyImage && (
               <button
@@ -862,6 +874,28 @@ function App() {
                           ))}
                         </div>
                       </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {pokemon.looks.length > 0 && (
+                <div className="panel wide">
+                  <h2 className="section-title">Looks ({pokemon.looks.length})</h2>
+                  <div className="sprite-gallery looks">
+                    {pokemon.looks.map((option) => (
+                      <button
+                        key={option.name}
+                        className="sprite-item"
+                        aria-pressed={option.image === picture.image}
+                        onClick={() => {
+                          setLook(option)
+                          window.scrollTo({ top: 0, behavior: 'smooth' })
+                        }}
+                      >
+                        <img src={option.sprite} alt="" loading="lazy" />
+                        <span>{option.title}</span>
+                      </button>
                     ))}
                   </div>
                 </div>

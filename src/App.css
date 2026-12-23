@@ -622,6 +622,21 @@
     gap: 4px;
 }
 
+.looks {
+    max-height: 420px;
+    overflow-y: auto;
+}
+
+.looks .sprite-item {
+    border: 2px solid transparent;
+    cursor: pointer;
+}
+
+.looks .sprite-item:hover,
+.looks .sprite-item[aria-pressed='true'] {
+    border-color: #2f5c9e;
+}
+
 .sprite-item img {
     width: 64px;
     height: 64px;

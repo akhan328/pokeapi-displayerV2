@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   formatEvolutionCondition,
   joinLines,
+  listLooks,
   megaBase,
   moveDetails,
   movesByGame,
@@ -255,4 +256,25 @@ test('stat changes skip stats that stay the same', () => {
     { name: 'attack', from: 90, to: 150, change: '+60' },
     { name: 'speed', from: 75, to: 60, change: '-15' },
   ])
+})
+
+test('looks are named after their pictures', () => {
+  const looks = (species, id, ...names) =>
+    listLooks({ id, species: { name: species }, forms: names.map((name) => ({ name })) })
+  assert.deepEqual(looks('vivillon', 666, 'vivillon-meadow', 'vivillon-icy-snow'), [
+    { name: 'vivillon-meadow', title: 'Meadow', file: '666' },
+    { name: 'vivillon-icy-snow', title: 'Icy Snow', file: '666-icy-snow' },
+  ])
+  assert.deepEqual(looks('pichu', 172, 'pichu', 'pichu-spiky-eared')[0], {
+    name: 'pichu',
+    title: 'Normal',
+    file: '172',
+  })
+  // Xerneas is the only one whose first look isn't the usual one.
+  assert.deepEqual(
+    looks('xerneas', 716, 'xerneas-active', 'xerneas-neutral').map((look) => look.file),
+    ['716-active', '716']
+  )
+  assert.deepEqual(looks('charizard', 6, 'charizard'), [])
+  assert.deepEqual(looks('spewpa', 665, 'spewpa-icy-snow', 'spewpa-polar'), []) // same picture
 })
