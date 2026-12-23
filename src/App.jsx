@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import qUnown from './assets/qUnown.png'
 import './App.css'
 import {
@@ -178,6 +178,8 @@ function App() {
       }
 
       if (search !== latestSearch.current) return
+      // Links use the real name, even if the search was "25".
+      window.history.replaceState(null, '', `?pokemon=${data.name}`)
       setPokemon({
         label: pokemonLabel(data.name, speciesData),
         speciesId: idFromUrl(data.species.url),
@@ -241,17 +243,55 @@ function App() {
     }
   }
 
+  // The address (?pokemon=charizard) decides what is shown, so that links, refresh,
+  // Back and Forward all work.
+  function nameInAddress() {
+    return toApiName(new URLSearchParams(window.location.search).get('pokemon') ?? '')
+  }
+
+  function showAddress() {
+    const name = nameInAddress()
+    if (name) {
+      getPokemon(name)
+    } else {
+      latestSearch.current++
+      setLoading(false)
+      setPokemon(null)
+      setError(null)
+    }
+  }
+
+  function goTo(name) {
+    if (String(name) !== nameInAddress()) {
+      const address = name ? `?pokemon=${encodeURIComponent(name)}` : window.location.pathname
+      window.history.pushState(null, '', address)
+    }
+    showAddress()
+  }
+
+  const openAddress = useEffectEvent(() => {
+    searchBox.current.value = titleCase(nameInAddress())
+    showAddress()
+  })
+
+  useEffect(() => {
+    const open = () => openAddress()
+    open()
+    window.addEventListener('popstate', open) // Back and Forward
+    return () => window.removeEventListener('popstate', open)
+  }, [])
+
   function handleSearch() {
     const pokemonName = toApiName(searchBox.current.value)
     if (pokemonName) {
-      getPokemon(pokemonName)
+      goTo(pokemonName)
     }
   }
 
   function selectPokemon(nameOrId, label) {
     if (searchBox.current) searchBox.current.value = label
     window.scrollTo({ top: 0, behavior: 'smooth' })
-    getPokemon(nameOrId)
+    goTo(nameOrId)
   }
 
   function handleKeyDown(e) {
@@ -261,10 +301,7 @@ function App() {
   }
 
   function handleClear() {
-    latestSearch.current++
-    setLoading(false)
-    setPokemon(null)
-    setError(null)
+    goTo('')
     if (searchBox.current) {
       searchBox.current.value = ''
       searchBox.current.focus()
