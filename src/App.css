@@ -644,6 +644,10 @@
     gap: 4px;
 }
 
+.sprite-button {
+    margin-bottom: 14px;
+}
+
 .looks {
     max-height: 420px;
     overflow-y: auto;

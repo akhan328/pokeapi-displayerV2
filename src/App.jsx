@@ -250,6 +250,7 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [shiny, setShiny] = useState(false)
+  const [animated, setAnimated] = useState(false) // sprites panel
   const [look, setLook] = useState(null) // picked in the looks panel or with the male/female button
   const [game, setGame] = useState(null) // picked in the moves panel, kept for the next Pokemon
   const [version, setVersion] = useState(null) // picked in the locations panel, also kept
@@ -407,6 +408,11 @@ function App() {
           shinyImage: `${ARTWORK_URL}shiny/${file}.png`,
         })),
         sprites,
+        animatedSprites: SPRITE_LABELS.map(([key, label]) => ({
+          key,
+          label,
+          src: data.sprites.other?.showdown?.[key],
+        })).filter((s) => s.src),
         evolutionStages,
         matchups,
         megas,
@@ -526,6 +532,7 @@ function App() {
   }
 
   const picture = look ?? pokemon
+  const canAnimate = pokemon?.animatedSprites.length > 0
   const places = pokemon?.places?.find((p) => p.name === version) ?? pokemon?.places?.[0]
   const moves =
     pokemon?.moves.find((m) => m.name === game) ??
@@ -955,8 +962,16 @@ function App() {
 
               <div className="panel wide">
                 <h2 className="section-title">Sprites</h2>
+                {canAnimate && (
+                  <button
+                    className="browse-button sprite-button"
+                    onClick={() => setAnimated(!animated)}
+                  >
+                    {animated ? 'Show still' : 'Show animated'}
+                  </button>
+                )}
                 <div className="sprite-gallery">
-                  {pokemon.sprites.map((sprite) => (
+                  {(animated && canAnimate ? pokemon.animatedSprites : pokemon.sprites).map((sprite) => (
                     <div className="sprite-item" key={sprite.key}>
                       <img src={sprite.src} alt={sprite.label} />
                       <span>{sprite.label}</span>

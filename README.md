@@ -18,6 +18,7 @@ A second pass at my original `pokeapi-displayer` project, this time rebuilt with
 - Name suggestions while typing, plus Previous, Next, and Random buttons
 - A link for every Pokemon and form that works with refresh, Back, and Forward
 - A shiny toggle for the main artwork, and a male/female one for Pokemon that differ
+- Animated sprites
 - Every look of Pokemon like Unown, Vivillon, and Alcremie
 - A Mega Evolution panel with the stone needed and how the stats change
 
