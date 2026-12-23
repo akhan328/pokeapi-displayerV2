@@ -3,6 +3,7 @@ import qUnown from './assets/qUnown.png'
 import './App.css'
 
 const API_URL = 'https://pokeapi.co/api/v2/pokemon/'
+const SPECIES_URL = 'https://pokeapi.co/api/v2/pokemon-species/'
 
 const TYPE_COLORS = {
   normal: '#A8A77A',
@@ -150,7 +151,15 @@ function App() {
     setError(null)
 
     try {
-      const response = await fetch(API_URL + name)
+      let response = await fetch(API_URL + name)
+      if (response.status === 404) {
+        // Some species (e.g. "deoxys") are only listed by form, so load the default one.
+        const species = await fetch(SPECIES_URL + name)
+        if (species.ok) {
+          const { varieties } = await species.json()
+          response = await fetch(varieties.find((v) => v.is_default).pokemon.url)
+        }
+      }
       if (!response.ok) {
         throw new Error(`Couldn't find a Pokemon named "${name}"`)
       }
