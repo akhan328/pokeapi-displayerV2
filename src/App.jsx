@@ -113,6 +113,14 @@ async function getMatchups(types) {
   return typeMatchups(await Promise.all(responses.map((r) => r.json())))
 }
 
+// The TM, HM or TR that teaches the move in the given game, such as "HM02".
+async function getMachine({ machines }, game) {
+  const entry = machines.find((m) => m.version_group.name === game)
+  if (!entry) return
+  const response = await fetch(entry.machine.url)
+  return (await response.json()).item.name.toUpperCase()
+}
+
 function TypeBadge({ type }) {
   return (
     <span
@@ -159,6 +167,7 @@ function MoveDialog({ move, game, onClose }) {
                 ['Accuracy', details.accuracy ? `${details.accuracy}%` : '—'],
                 ['PP', details.pp ?? '—'],
                 ['Effect chance', details.chance && `${details.chance}%`],
+                ['Taught by', move.machine],
               ].map(
                 ([label, value]) =>
                   value && (
@@ -189,7 +198,7 @@ function App() {
   const [error, setError] = useState(null)
   const [shiny, setShiny] = useState(false)
   const [game, setGame] = useState(null) // picked in the moves panel, kept for the next Pokemon
-  const [move, setMove] = useState(null) // open in the pop-up: { name, data, failed }
+  const [move, setMove] = useState(null) // open in the pop-up: { name, data, machine, failed }
   const [names, setNames] = useState([]) // suggestions for the search box
   const [lastId, setLastId] = useState(0) // highest Pokedex number
 
@@ -393,19 +402,22 @@ function App() {
     selectPokemon(id, names[id - 1] ?? id)
   }
 
-  async function openMove(name) {
-    setMove({ name })
+  async function openMove(name, gameName) {
+    const opened = { name }
+    setMove(opened)
     let result
     try {
       const response = await fetch(`${MOVE_URL}${name}/`)
       if (!response.ok) throw new Error(`Move request failed: ${response.status}`)
-      result = { name, data: await response.json() }
+      const data = await response.json()
+      const machine = await getMachine(data, gameName).catch(console.error)
+      result = { name, data, machine }
     } catch (err) {
       console.error(err)
       result = { name, failed: true }
     }
     // Ignore the answer if the pop-up was closed or shows another move by now.
-    setMove((open) => (open?.name === name ? result : open))
+    setMove((open) => (open === opened ? result : open))
   }
 
   function handleKeyDown(e) {
@@ -819,7 +831,7 @@ function App() {
                             <button
                               key={label}
                               className="move-badge"
-                              onClick={() => openMove(name)}
+                              onClick={() => openMove(name, moves.name)}
                             >
                               {label}
                             </button>
