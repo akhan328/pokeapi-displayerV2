@@ -184,20 +184,23 @@ function App() {
     const search = ++latestSearch.current
     setLoading(true)
     setError(null)
+    let message = "Couldn't load that Pokemon from PokeAPI. Please try again."
 
     try {
       let response = await fetch(API_URL + name)
       if (response.status === 404) {
         // Some species (e.g. "deoxys") are only listed by form, so load the default one.
-        const species = await fetch(SPECIES_URL + name)
-        if (species.ok) {
-          const { varieties } = await species.json()
+        response = await fetch(SPECIES_URL + name)
+        if (response.ok) {
+          const { varieties } = await response.json()
           response = await fetch(varieties.find((v) => v.is_default).pokemon.url)
         }
       }
-      if (!response.ok) {
-        throw new Error(`Couldn't find a Pokemon named "${name}"`)
+      // PokeAPI answers 403 instead of 404 for names in other alphabets.
+      if (response.status === 404 || response.status === 403) {
+        message = `Couldn't find a Pokemon named "${name}"`
       }
+      if (!response.ok) throw new Error(message)
       const data = await response.json()
 
       const speciesResponse = await fetch(data.species.url)
@@ -210,9 +213,13 @@ function App() {
         (entry) => entry.language.name === 'en'
       )
 
+      // The rest of the page still works without evolutions, so don't fail the search.
       const evolutionStages = await getEvolutionStages(
         speciesData.evolution_chain.url
-      )
+      ).catch((err) => {
+        console.error(err)
+        return null
+      })
 
       const sprites = SPRITE_LABELS.map(([key, label]) => ({
         key,
@@ -293,8 +300,9 @@ function App() {
       })
     } catch (err) {
       if (search !== latestSearch.current) return
+      console.error(err)
       setPokemon(null)
-      setError(err.message)
+      setError(message)
     } finally {
       if (search === latestSearch.current) setLoading(false)
     }
@@ -560,7 +568,14 @@ function App() {
                 )}
               </div>
 
-              {pokemon.evolutionStages.length > 1 && (
+              {!pokemon.evolutionStages && (
+                <div className="panel wide">
+                  <h2 className="section-title">Evolution Chain</h2>
+                  <p>Couldn't load the evolution chain. Search again to retry.</p>
+                </div>
+              )}
+
+              {pokemon.evolutionStages?.length > 1 && (
                 <div className="panel wide">
                   <h2 className="section-title">Evolution Chain</h2>
                   <div className="evolution-chain">
