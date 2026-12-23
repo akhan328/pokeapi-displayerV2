@@ -89,3 +89,19 @@ export function formatEvolutionCondition(methods) {
   }
   return parts.join(', ')
 }
+
+// Groups attack types by how much damage they do: [[4, ['rock']], [2, ['water']], ...].
+// Types that do normal damage are left out.
+export function typeMatchups(types) {
+  const damage = {}
+  const multiply = (attackers, by) =>
+    attackers.forEach(({ name }) => (damage[name] = (damage[name] ?? 1) * by))
+  for (const { damage_relations: relations } of types) {
+    multiply(relations.double_damage_from, 2)
+    multiply(relations.half_damage_from, 0.5)
+    multiply(relations.no_damage_from, 0)
+  }
+  return [4, 2, 0.5, 0.25, 0]
+    .map((by) => [by, Object.keys(damage).filter((name) => damage[name] === by)])
+    .filter(([, names]) => names.length > 0)
+}

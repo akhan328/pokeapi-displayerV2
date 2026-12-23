@@ -385,6 +385,12 @@
     color: #222;
 }
 
+.matchups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 28px;
+}
+
 .ability-list {
     display: flex;
     flex-wrap: wrap;

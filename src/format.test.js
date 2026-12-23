@@ -1,6 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { formatEvolutionCondition, joinLines, pokemonLabel, toApiName } from './format.js'
+import {
+  formatEvolutionCondition,
+  joinLines,
+  pokemonLabel,
+  toApiName,
+  typeMatchups,
+} from './format.js'
 
 // Small stand-ins for PokeAPI's data, holding only the parts the helpers read.
 const species = (name, english) => ({
@@ -80,4 +86,24 @@ test('evolution labels cover trades, unusual triggers and missing details', () =
     'Three critical hits'
   )
   assert.equal(formatEvolutionCondition([]), null)
+})
+
+test('type matchups multiply across both types', () => {
+  const type = (double, half, none) => ({
+    damage_relations: {
+      double_damage_from: double.map((name) => ({ name })),
+      half_damage_from: half.map((name) => ({ name })),
+      no_damage_from: none.map((name) => ({ name })),
+    },
+  })
+  const fire = type(['ground', 'rock', 'water'], ['bug', 'fire', 'ice'], [])
+  const flying = type(['rock', 'electric', 'ice'], ['fighting', 'bug'], ['ground'])
+  const charizard = [
+    [4, ['rock']],
+    [2, ['water', 'electric']],
+    [0.5, ['fire', 'fighting']],
+    [0.25, ['bug']],
+    [0, ['ground']], // immune, even though fire is weak to it
+  ] // ice is left out: weak and resistant cancel out
+  assert.deepEqual(typeMatchups([fire, flying]), charizard)
 })

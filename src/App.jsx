@@ -9,6 +9,7 @@ import {
   spaceCase,
   titleCase,
   toApiName,
+  typeMatchups,
 } from './format.js'
 
 const API_URL = 'https://pokeapi.co/api/v2/pokemon/'
@@ -107,6 +108,25 @@ async function getEvolutionStages(evolutionChainUrl) {
   return stages
 }
 
+async function getMatchups(types) {
+  const responses = await Promise.all(types.map((t) => fetch(t.type.url)))
+  return typeMatchups(await Promise.all(responses.map((r) => r.json())))
+}
+
+function TypeBadge({ type }) {
+  return (
+    <span
+      className="type-badge"
+      style={{
+        background: TYPE_COLORS[type] ?? '#aaa',
+        color: WHITE_TEXT_TYPES.includes(type) ? 'white' : '#20211f',
+      }}
+    >
+      {capitalize(type)}
+    </span>
+  )
+}
+
 function App() {
   const searchBox = useRef(null)
   const latestSearch = useRef(0) // replies from any older search are ignored
@@ -149,13 +169,15 @@ function App() {
         (entry) => entry.language.name === 'en'
       )
 
-      // The rest of the page still works without evolutions, so don't fail the search.
-      const evolutionStages = await getEvolutionStages(
-        speciesData.evolution_chain.url
-      ).catch((err) => {
+      // The rest of the page still works without these, so don't fail the search.
+      const orNull = (err) => {
         console.error(err)
         return null
-      })
+      }
+      const [evolutionStages, matchups] = await Promise.all([
+        getEvolutionStages(speciesData.evolution_chain.url).catch(orNull),
+        getMatchups(data.types).catch(orNull),
+      ])
 
       const sprites = SPRITE_LABELS.map(([key, label]) => ({
         key,
@@ -233,6 +255,7 @@ function App() {
         cries: data.cries,
         sprites,
         evolutionStages,
+        matchups,
       })
     } catch (err) {
       if (search !== latestSearch.current) return
@@ -401,16 +424,7 @@ function App() {
 
             <div className="type-list">
               {pokemon.types.map((type) => (
-                <span
-                  key={type}
-                  className="type-badge"
-                  style={{
-                    background: TYPE_COLORS[type] ?? '#aaa',
-                    color: WHITE_TEXT_TYPES.includes(type) ? 'white' : '#20211f',
-                  }}
-                >
-                  {capitalize(type)}
-                </span>
+                <TypeBadge key={type} type={type} />
               ))}
             </div>
 
@@ -559,6 +573,28 @@ function App() {
                       ))}
                     </div>
                   </>
+                )}
+              </div>
+
+              <div className="panel wide">
+                <h2 className="section-title">Weaknesses &amp; Resistances</h2>
+                {pokemon.matchups ? (
+                  <div className="matchups">
+                    {pokemon.matchups.map(([multiplier, types]) => (
+                      <div key={multiplier} className="info-item">
+                        <span className="info-label">
+                          {multiplier ? `Takes ${multiplier}× from` : 'Immune to'}
+                        </span>
+                        <div className="ability-list">
+                          {types.map((type) => (
+                            <TypeBadge key={type} type={type} />
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p>Couldn't load the type data. Search again to retry.</p>
                 )}
               </div>
 
