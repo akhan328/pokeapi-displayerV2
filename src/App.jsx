@@ -114,6 +114,7 @@ function App() {
   const [pokemon, setPokemon] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const [names, setNames] = useState([]) // suggestions for the search box
 
   async function getPokemon(name) {
     const search = ++latestSearch.current
@@ -281,6 +282,13 @@ function App() {
     return () => window.removeEventListener('popstate', open)
   }, [])
 
+  useEffect(() => {
+    fetch(`${API_URL}?limit=10000`)
+      .then((response) => response.json())
+      .then(({ results }) => setNames(results.map((p) => titleCase(p.name))))
+      .catch(console.error) // searching still works without suggestions
+  }, [])
+
   function handleSearch() {
     const pokemonName = toApiName(searchBox.current.value)
     if (pokemonName) {
@@ -343,9 +351,15 @@ function App() {
             className="search-input"
             placeholder="Enter Pokemon Name"
             aria-label="Pokemon name or number"
+            list="pokemon-names"
             ref={searchBox}
             onKeyDown={handleKeyDown}
           />
+          <datalist id="pokemon-names">
+            {names.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
           <button className="search-button" onClick={handleSearch}>
             Search
           </button>
