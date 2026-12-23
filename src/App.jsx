@@ -182,7 +182,6 @@ function App() {
         label: pokemonLabel(data.name, speciesData),
         speciesId: idFromUrl(data.species.url),
         isDefault: data.is_default,
-        order: data.order,
         genus: genusEntry ? genusEntry.genus : '',
         image:
           data.sprites.other?.['official-artwork']?.front_default ??
@@ -594,7 +593,7 @@ function App() {
         <p>
           Background designed by{' '}
           <a href="https://www.freepik.com/free-vector/gradient-zoom-effect-blue-background_32841000.htm#query=pokemon%20background&position=1&from_view=keyword&track=ais_hybrid&uuid=875b730b-d1a0-4b8b-9da2-b2e8dc0768f9">
-            Freepix
+            Freepik
           </a>
         </p>
       </div>
