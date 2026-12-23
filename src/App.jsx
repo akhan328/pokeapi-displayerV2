@@ -26,6 +26,7 @@ import {
   toApiName,
   typeMatchups,
 } from './format.js'
+import StatCalculator from './StatCalculator.jsx'
 import Team from './Team.jsx'
 import TypeBadge from './TypeBadge.jsx'
 
@@ -215,6 +216,7 @@ function App() {
   const [look, setLook] = useState(null) // picked in the looks panel or with the male/female button
   const [game, setGame] = useState(null) // picked in the moves panel, kept for the next Pokemon
   const [version, setVersion] = useState(null) // picked in the locations panel, also kept
+  const [build, setBuild] = useState({ level: '50', nature: 'Hardy' }) // stat calculator, also kept
   const [move, setMove] = useState(null) // open in the pop-up: { name, data, machine, failed }
   const [names, setNames] = useState([]) // suggestions for the search box
   const [lastId, setLastId] = useState(0) // highest Pokedex number
@@ -883,6 +885,10 @@ function App() {
                 ) : (
                   <p>Couldn't load the type data. Search again to retry.</p>
                 )}
+              </div>
+
+              <div className="panel wide">
+                <StatCalculator stats={pokemon.stats} build={build} onBuild={setBuild} />
               </div>
 
               {!pokemon.evolutionStages && (

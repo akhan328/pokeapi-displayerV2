@@ -373,11 +373,11 @@
     border-radius: 10px;
     padding: 18px 20px;
     text-align: left;
+    min-width: 0; /* or a picker's longest option stretches the page on phones */
 }
 
 .panel.wide {
     grid-column: 1 / -1;
-    min-width: 0; /* or the game picker's longest option stretches the page on phones */
 }
 
 .section-title {
@@ -785,7 +785,19 @@ button.sprite-item[aria-pressed='true'] {
 
 .filters label {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 100%;
     gap: 4px;
+    color: #555;
+    font-size: 13px;
+}
+
+.filters input {
+    width: 80px;
+}
+
+.hint {
+    margin-top: 10px;
     color: #555;
     font-size: 13px;
 }
