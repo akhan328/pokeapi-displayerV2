@@ -277,3 +277,68 @@ export function listLooks({ id, species, forms }) {
       }
     })
 }
+
+const VERSION_LABELS = {
+  firered: 'FireRed',
+  leafgreen: 'LeafGreen',
+  heartgold: 'HeartGold',
+  soulsilver: 'SoulSilver',
+  xd: 'XD: Gale of Darkness',
+  'lets-go-pikachu': "Let's Go, Pikachu!",
+  'lets-go-eevee': "Let's Go, Eevee!",
+  'the-isle-of-armor-sword': 'Sword - The Isle of Armor',
+  'the-isle-of-armor-shield': 'Shield - The Isle of Armor',
+  'the-crown-tundra-sword': 'Sword - The Crown Tundra',
+  'the-crown-tundra-shield': 'Shield - The Crown Tundra',
+  'red-japan': 'Red (Japan)',
+  'green-japan': 'Green (Japan)',
+  'blue-japan': 'Blue (Japan)',
+}
+
+const CATCH_LABELS = {
+  walk: 'walking',
+  surf: 'surfing',
+  static: 'fixed encounter',
+  sos: 'SOS call',
+  'npc-trade': 'in-game trade',
+}
+
+// Versions are single games, such as Red. PokeAPI numbers them by release, except
+// for the 1996 Japanese ones, which it added late.
+function sortVersions(versions) {
+  const release = ({ name, url }) => (name.endsWith('-japan') ? 0 : idFromUrl(url))
+  return versions.sort((a, b) => release(b) - release(a))
+}
+
+function placeName(area) {
+  return titleCase(area.replace(/-area$/, '')).replace(/\b(b?\d+f|[ns][ew])\b/gi, (code) =>
+    code.toUpperCase()
+  )
+}
+
+// [{ name, label, places: [{ name: 'Viridian Forest', details: 'Walking, Lv 3-5' }] }]
+export function placesByVersion(encounters) {
+  const versions = encounters.flatMap((e) => e.version_details.map((v) => v.version))
+  const unique = [...new Map(versions.map((v) => [v.name, v])).values()]
+
+  return sortVersions(unique).map(({ name }) => ({
+    name,
+    label: VERSION_LABELS[name] ?? titleCase(name),
+    places: encounters
+      .flatMap(({ location_area: area, version_details: found }) => {
+        const details = found.find((v) => v.version.name === name)?.encounter_details
+        if (!details) return []
+        const methods = new Set(
+          details.map(({ method }) => CATCH_LABELS[method.name] ?? spaceCase(method.name))
+        )
+        const min = Math.min(...details.map((d) => d.min_level))
+        const max = Math.max(...details.map((d) => d.max_level))
+        const levels = min === max ? min : `${min}-${max}`
+        return {
+          name: placeName(area.name),
+          details: `${capitalize([...methods].join(', '))}, Lv ${levels}`,
+        }
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })),
+  }))
+}

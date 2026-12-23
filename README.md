@@ -13,6 +13,7 @@ A second pass at my original `pokeapi-displayer` project, this time rebuilt with
 - What each ability does
 - Moves for every game a Pokemon is in, grouped by how they're learned, with levels
 - Click a move to see its type, power, accuracy, PP, effect, and TM number in that game
+- Where to catch each Pokemon in every game up to Sword and Shield
 - Name suggestions while typing, plus Previous, Next, and Random buttons
 - A link for every Pokemon and form that works with refresh, Back, and Forward
 - A shiny toggle for the main artwork, and a male/female one for Pokemon that differ

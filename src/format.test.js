@@ -8,6 +8,7 @@ import {
   megaBase,
   moveDetails,
   movesByGame,
+  placesByVersion,
   pokemonLabel,
   statChanges,
   toApiName,
@@ -294,4 +295,37 @@ test('effects are in English, with the newest game text as a fallback', () => {
   assert.equal(englishEffect({ effect_entries: effects, flavor_text_entries: texts }), 'Effect.')
   assert.equal(englishEffect({ effect_entries: [], flavor_text_entries: texts }), 'New text.')
   assert.equal(englishEffect({ effect_entries: [], flavor_text_entries: [] }), null)
+})
+
+test('places are listed by game, newest first, with methods and levels', () => {
+  const version = (name, id) => ({ name, url: `https://pokeapi.co/api/v2/version/${id}/` })
+  const found = (game, ...encounters) => ({
+    version: game,
+    encounter_details: encounters.map(([method, min_level, max_level]) => ({
+      method: { name: method },
+      min_level,
+      max_level,
+    })),
+  })
+  const area = (name, ...version_details) => ({ location_area: { name }, version_details })
+  const [red, japan, sword] = [version('red', 1), version('red-japan', 44), version('sword', 33)]
+  const games = placesByVersion([
+    area('kanto-route-10-area', found(red, ['walk', 5, 5])),
+    area('kanto-route-2-area', found(red, ['walk', 3, 3], ['walk', 4, 5], ['surf', 10, 10])),
+    area('mt-moon-b1f', found(red, ['static', 30, 30]), found(japan, ['walk', 8, 8])),
+    area('hoenn-safari-zone-se', found(sword, ['sos', 20, 25])),
+  ])
+  assert.deepEqual(
+    games.map((game) => game.label),
+    ['Sword', 'Red', 'Red (Japan)']
+  )
+  assert.deepEqual(games[0].places, [
+    { name: 'Hoenn Safari Zone SE', details: 'SOS call, Lv 20-25' },
+  ])
+  assert.deepEqual(games[1].places, [
+    { name: 'Kanto Route 2', details: 'Walking, surfing, Lv 3-10' },
+    { name: 'Kanto Route 10', details: 'Walking, Lv 5' },
+    { name: 'Mt Moon B1F', details: 'Fixed encounter, Lv 30' },
+  ])
+  assert.deepEqual(placesByVersion([]), [])
 })

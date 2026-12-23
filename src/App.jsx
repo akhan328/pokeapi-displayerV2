@@ -11,6 +11,7 @@ import {
   megaBase,
   moveDetails,
   movesByGame,
+  placesByVersion,
   pokemonLabel,
   spaceCase,
   statChanges,
@@ -169,6 +170,23 @@ function TypeBadge({ type }) {
   )
 }
 
+function GamePicker({ label, games, value, onChange }) {
+  return (
+    <select
+      className="browse-button game-select"
+      aria-label={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      {games.map((game) => (
+        <option key={game.name} value={game.name}>
+          {game.label}
+        </option>
+      ))}
+    </select>
+  )
+}
+
 function MoveDialog({ move, game, onClose }) {
   const dialog = useRef(null)
   useEffect(() => dialog.current.showModal(), [])
@@ -233,6 +251,7 @@ function App() {
   const [shiny, setShiny] = useState(false)
   const [look, setLook] = useState(null) // picked in the looks panel or with the male/female button
   const [game, setGame] = useState(null) // picked in the moves panel, kept for the next Pokemon
+  const [version, setVersion] = useState(null) // picked in the locations panel, also kept
   const [move, setMove] = useState(null) // open in the pop-up: { name, data, machine, failed }
   const [names, setNames] = useState([]) // suggestions for the search box
   const [lastId, setLastId] = useState(0) // highest Pokedex number
@@ -275,10 +294,11 @@ function App() {
         console.error(err)
         return null
       }
-      const [evolutionStages, matchups, megas, abilityEffects] = await Promise.all([
+      const [evolutionStages, matchups, megas, places, abilityEffects] = await Promise.all([
         getEvolutionStages(speciesData.evolution_chain.url).catch(orNull),
         getMatchups(data.types).catch(orNull),
         getMegas(speciesData).catch(orNull),
+        fetchJson(data.location_area_encounters).then(placesByVersion).catch(orNull),
         Promise.all(
           data.abilities.map((a) => fetchJson(a.ability.url).then(englishEffect).catch(orNull))
         ),
@@ -388,6 +408,7 @@ function App() {
         evolutionStages,
         matchups,
         megas,
+        places,
       })
     } catch (err) {
       if (search !== latestSearch.current) return
@@ -503,6 +524,7 @@ function App() {
   }
 
   const picture = look ?? pokemon
+  const places = pokemon?.places?.find((p) => p.name === version) ?? pokemon?.places?.[0]
   const moves =
     pokemon?.moves.find((m) => m.name === game) ??
     pokemon?.moves.find((m) => m.hasLevels) ??
@@ -944,18 +966,12 @@ function App() {
               {moves && (
                 <div className="panel wide">
                   <h2 className="section-title">Moves</h2>
-                  <select
-                    className="browse-button game-select"
-                    aria-label="Game"
+                  <GamePicker
+                    label="Game"
+                    games={pokemon.moves}
                     value={moves.name}
-                    onChange={(e) => setGame(e.target.value)}
-                  >
-                    {pokemon.moves.map(({ name, label }) => (
-                      <option key={name} value={name}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setGame}
+                  />
                   <div className="move-groups">
                     {moves.groups.map(({ method, moves: learned }) => (
                       <div key={method}>
@@ -981,6 +997,34 @@ function App() {
                   )}
                 </div>
               )}
+
+              <div className="panel wide">
+                <h2 className="section-title">Where to Catch It</h2>
+                {places ? (
+                  <>
+                    <GamePicker
+                      label="Game to catch it in"
+                      games={pokemon.places}
+                      value={places.name}
+                      onChange={setVersion}
+                    />
+                    <ul className="place-list">
+                      {places.places.map((place) => (
+                        <li key={place.name}>
+                          <strong>{place.name}</strong>
+                          <span>{place.details}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <p>
+                    {pokemon.places
+                      ? 'PokeAPI lists no wild locations for this Pokemon.'
+                      : "Couldn't load the locations. Search again to retry."}
+                  </p>
+                )}
+              </div>
             </div>
           </div>
         )}
