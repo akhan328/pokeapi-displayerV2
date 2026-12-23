@@ -132,6 +132,7 @@ function App() {
   const [pokemon, setPokemon] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const [shiny, setShiny] = useState(false)
   const [names, setNames] = useState([]) // suggestions for the search box
   const [lastId, setLastId] = useState(0) // highest Pokedex number
 
@@ -202,6 +203,7 @@ function App() {
       if (search !== latestSearch.current) return
       // Links use the real name, even if the search was "25".
       window.history.replaceState(null, '', `?pokemon=${data.name}`)
+      setShiny(false)
       setPokemon({
         label: pokemonLabel(data.name, speciesData),
         speciesId: idFromUrl(data.species.url),
@@ -210,6 +212,7 @@ function App() {
         image:
           data.sprites.other?.['official-artwork']?.front_default ??
           data.sprites.front_default,
+        shinyImage: data.sprites.other?.['official-artwork']?.front_shiny,
         types: data.types.map((t) => t.type.name),
         stats: data.stats.map((s) => ({
           name: s.stat.name,
@@ -455,7 +458,19 @@ function App() {
               {pokemon.isBaby && <span className="flag-badge baby">Baby</span>}
             </div>
 
-            <img src={pokemon.image} className="pokemon-image" alt={pokemon.label} />
+            <img
+              src={shiny ? pokemon.shinyImage : pokemon.image}
+              className="pokemon-image"
+              alt={shiny ? `Shiny ${pokemon.label}` : pokemon.label}
+            />
+            {pokemon.shinyImage && (
+              <button
+                className="browse-button shiny-button"
+                onClick={() => setShiny(!shiny)}
+              >
+                {shiny ? 'Show normal' : 'Show shiny'}
+              </button>
+            )}
 
             <div className="type-list">
               {pokemon.types.map((type) => (

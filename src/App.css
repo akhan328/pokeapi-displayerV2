@@ -299,6 +299,10 @@
     margin: 8px 0;
 }
 
+.shiny-button {
+    margin-bottom: 14px;
+}
+
 .type-list {
     display: flex;
     gap: 8px;
