@@ -3,6 +3,7 @@ import qUnown from './assets/qUnown.png'
 import './App.css'
 import {
   capitalize,
+  englishEffect,
   formatEvolutionCondition,
   idFromUrl,
   joinLines,
@@ -274,10 +275,13 @@ function App() {
         console.error(err)
         return null
       }
-      const [evolutionStages, matchups, megas] = await Promise.all([
+      const [evolutionStages, matchups, megas, abilityEffects] = await Promise.all([
         getEvolutionStages(speciesData.evolution_chain.url).catch(orNull),
         getMatchups(data.types).catch(orNull),
         getMegas(speciesData).catch(orNull),
+        Promise.all(
+          data.abilities.map((a) => fetchJson(a.ability.url).then(englishEffect).catch(orNull))
+        ),
       ])
 
       const sprites = SPRITE_LABELS.map(([key, label]) => ({
@@ -325,9 +329,10 @@ function App() {
         height: data.height / 10,
         weight: data.weight / 10,
         baseExperience: data.base_experience,
-        abilities: data.abilities.map((a) => ({
+        abilities: data.abilities.map((a, i) => ({
           name: spaceCase(a.ability.name),
           hidden: a.is_hidden,
+          effect: abilityEffects[i],
         })),
         description: flavorEntry ? joinLines(flavorEntry.flavor_text) : '',
         captureRate: speciesData.capture_rate,
@@ -751,14 +756,15 @@ function App() {
 
               <div className="panel">
                 <h2 className="section-title">Abilities</h2>
-                <div className="ability-list">
-                  {pokemon.abilities.map((ability) => (
-                    <span key={ability.name} className="ability-badge">
+                {pokemon.abilities.map((ability) => (
+                  <div key={ability.name} className="ability">
+                    <span className="ability-badge">
                       {capitalize(ability.name)}
                       {ability.hidden && ' (Hidden)'}
                     </span>
-                  ))}
-                </div>
+                    <p>{ability.effect}</p>
+                  </div>
+                ))}
 
                 {pokemon.heldItems.length > 0 && (
                   <>

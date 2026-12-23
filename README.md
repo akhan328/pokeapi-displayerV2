@@ -10,6 +10,7 @@ A second pass at my original `pokeapi-displayer` project, this time rebuilt with
 - A much more presentable, card-based UI instead of the original's simple layout allowing more information to be displayed in a more visually appealing way
 - Way more Pokemon info on display with stat bars, abilities, held items, alternate forms, evolution chain, sprite gallery, cries, and species details (habitat, color, growth rate, gender ratio, capture rate, EV yield, and more)
 - Type weaknesses, resistances, and immunities for every Pokemon
+- What each ability does
 - Moves for every game a Pokemon is in, grouped by how they're learned, with levels
 - Click a move to see its type, power, accuracy, PP, effect, and TM number in that game
 - Name suggestions while typing, plus Previous, Next, and Random buttons

@@ -202,6 +202,14 @@ const OLD_SPECIAL_TYPES = [
   'fire', 'water', 'grass', 'electric', 'psychic', 'ice', 'dragon', 'dark',
 ]
 
+const isEnglish = (entry) => entry.language.name === 'en'
+
+// What a move or ability does.
+export function englishEffect({ effect_entries: effects, flavor_text_entries: texts }) {
+  const text = effects.find(isEnglish)?.short_effect ?? texts.findLast(isEnglish)?.flavor_text
+  return text ? joinLines(text) : null
+}
+
 // A move as it was in the given game: PokeAPI lists today's values, plus the
 // old ones with the game each of them changed in.
 export function moveDetails(move, game) {
@@ -217,11 +225,7 @@ export function moveDetails(move, game) {
   if (category !== 'status' && age(game) > age('diamond-pearl')) {
     category = OLD_SPECIAL_TYPES.includes(type) ? 'special' : 'physical'
   }
-  const isEnglish = (entry) => entry.language.name === 'en'
   const oldEffect = past.find((old) => old.effect_entries.some(isEnglish))
-  const description =
-    (oldEffect ?? move).effect_entries.find(isEnglish)?.short_effect ??
-    move.flavor_text_entries.findLast(isEnglish)?.flavor_text
   return {
     type,
     category,
@@ -229,7 +233,7 @@ export function moveDetails(move, game) {
     accuracy: inGame('accuracy'),
     pp: inGame('pp'),
     chance: oldEffect ? oldEffect.effect_chance : inGame('effect_chance'),
-    description: description ? joinLines(description) : null,
+    description: englishEffect({ ...move, ...(oldEffect && { effect_entries: oldEffect.effect_entries }) }),
   }
 }
 

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  englishEffect,
   formatEvolutionCondition,
   joinLines,
   listLooks,
@@ -277,4 +278,20 @@ test('looks are named after their pictures', () => {
   )
   assert.deepEqual(looks('charizard', 6, 'charizard'), [])
   assert.deepEqual(looks('spewpa', 665, 'spewpa-icy-snow', 'spewpa-polar'), []) // same picture
+})
+
+test('effects are in English, with the newest game text as a fallback', () => {
+  const [en, fr] = [{ name: 'en' }, { name: 'fr' }]
+  const texts = [
+    { language: en, flavor_text: 'Old text.' },
+    { language: en, flavor_text: 'New\ntext.' },
+    { language: fr, flavor_text: 'Texte.' },
+  ]
+  const effects = [
+    { language: fr, short_effect: 'Effet.' },
+    { language: en, short_effect: 'Effect.' },
+  ]
+  assert.equal(englishEffect({ effect_entries: effects, flavor_text_entries: texts }), 'Effect.')
+  assert.equal(englishEffect({ effect_entries: [], flavor_text_entries: texts }), 'New text.')
+  assert.equal(englishEffect({ effect_entries: [], flavor_text_entries: [] }), null)
 })

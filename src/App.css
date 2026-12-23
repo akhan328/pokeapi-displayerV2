@@ -426,6 +426,21 @@
     gap: 16px 28px;
 }
 
+.ability + .ability {
+    margin-top: 14px;
+}
+
+.ability .ability-badge {
+    display: inline-block;
+}
+
+.ability p {
+    margin-top: 6px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #444;
+}
+
 .ability-list {
     display: flex;
     flex-wrap: wrap;
