@@ -299,7 +299,9 @@
     margin: 8px 0;
 }
 
-.shiny-button {
+.picture-buttons {
+    display: flex;
+    gap: 8px;
     margin-bottom: 14px;
 }
 

@@ -14,7 +14,7 @@ A second pass at my original `pokeapi-displayer` project, this time rebuilt with
 - Click a move to see its type, power, accuracy, PP, effect, and TM number in that game
 - Name suggestions while typing, plus Previous, Next, and Random buttons
 - A link for every Pokemon and form that works with refresh, Back, and Forward
-- A shiny toggle for the main artwork
+- A shiny toggle for the main artwork, and a male/female one for Pokemon that differ
 - Every look of Pokemon like Unown, Vivillon, and Alcremie
 - A Mega Evolution panel with the stone needed and how the stats change
 

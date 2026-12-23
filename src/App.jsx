@@ -230,7 +230,7 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [shiny, setShiny] = useState(false)
-  const [look, setLook] = useState(null) // picked in the looks panel
+  const [look, setLook] = useState(null) // picked in the looks panel or with the male/female button
   const [game, setGame] = useState(null) // picked in the moves panel, kept for the next Pokemon
   const [move, setMove] = useState(null) // open in the pop-up: { name, data, machine, failed }
   const [names, setNames] = useState([]) // suggestions for the search box
@@ -358,6 +358,19 @@ function App() {
           })),
         moves: movesByGame(data.moves),
         cries: data.cries,
+        genders: data.sprites.other?.home?.front_female && {
+          // Official artwork has no females, so both use the Home pictures to compare them.
+          male: {
+            label: `${pokemonLabel(data.name, speciesData)} (Male)`,
+            image: data.sprites.other.home.front_default,
+            shinyImage: data.sprites.other.home.front_shiny,
+          },
+          female: {
+            label: `${pokemonLabel(data.name, speciesData)} (Female)`,
+            image: data.sprites.other.home.front_female,
+            shinyImage: data.sprites.other.home.front_shiny_female,
+          },
+        },
         looks: listLooks(data).map(({ name, title, file }) => ({
           name,
           title,
@@ -597,14 +610,23 @@ function App() {
               className="pokemon-image"
               alt={shiny ? `Shiny ${picture.label}` : picture.label}
             />
-            {pokemon.shinyImage && (
-              <button
-                className="browse-button shiny-button"
-                onClick={() => setShiny(!shiny)}
-              >
-                {shiny ? 'Show normal' : 'Show shiny'}
-              </button>
-            )}
+            <div className="picture-buttons">
+              {pokemon.shinyImage && (
+                <button className="browse-button" onClick={() => setShiny(!shiny)}>
+                  {shiny ? 'Show normal' : 'Show shiny'}
+                </button>
+              )}
+              {pokemon.genders && pokemon.looks.length === 0 && (
+                <button
+                  className="browse-button"
+                  onClick={() =>
+                    setLook(look === pokemon.genders.female ? pokemon.genders.male : pokemon.genders.female)
+                  }
+                >
+                  {look === pokemon.genders.female ? 'Show male' : 'Show female'}
+                </button>
+              )}
+            </div>
 
             <div className="type-list">
               {pokemon.types.map((type) => (
