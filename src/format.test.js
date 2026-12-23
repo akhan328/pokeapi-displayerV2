@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   formatEvolutionCondition,
-  groupMoves,
   joinLines,
+  movesByGame,
   pokemonLabel,
   toApiName,
   typeMatchups,
@@ -109,26 +109,35 @@ test('type matchups multiply across both types', () => {
   assert.deepEqual(typeMatchups([fire, flying]), charizard)
 })
 
-test('moves are grouped by how they are learned, in the newest game that has levels', () => {
-  const learn = (method, level, game, id) => ({
+test('moves are listed by game, newest first, then by how they are learned', () => {
+  const learn = (method, level, game) => ({
     level_learned_at: level,
     move_learn_method: { name: method },
-    version_group: { name: game, url: `https://pokeapi.co/api/v2/version-group/${id}/` },
+    version_group: { name: game },
   })
   const move = (name, ...details) => ({ move: { name }, version_group_details: details })
   const charizard = [
-    move('scary-face', learn('level-up', 39, 'scarlet-violet', 25), learn('machine', 0, 'scarlet-violet', 25)),
-    move('dragon-breath', learn('level-up', 12, 'scarlet-violet', 25), learn('level-up', 9, 'sword-shield', 20)),
-    move('air-slash', learn('level-up', 0, 'scarlet-violet', 25)),
-    move('fly', learn('train', 0, 'champions', 32), learn('machine', 0, 'scarlet-violet', 25)),
-    move('cut', learn('level-up', 1, 'blue-japan', 29)), // a 1996 game with a high id
+    move('cut', learn('level-up', 1, 'blue-japan'), learn('machine', 0, 'red-blue')),
+    move('scary-face', learn('level-up', 39, 'scarlet-violet'), learn('machine', 0, 'scarlet-violet')),
+    move('dragon-breath', learn('level-up', 12, 'scarlet-violet')),
+    move('air-slash', learn('level-up', 0, 'scarlet-violet')),
+    move('fly', learn('train', 0, 'champions'), learn('machine', 0, 'scarlet-violet')),
+    move('ember', learn('level-up', 1, 'some-new-game')),
   ]
-  assert.deepEqual(groupMoves(charizard), {
-    game: 'Scarlet & Violet',
+  const games = movesByGame(charizard)
+  assert.deepEqual(
+    games.map((game) => game.label),
+    ['Some New Game', 'Champions', 'Scarlet & Violet', 'Red & Blue', 'Blue (Japan)']
+  )
+  assert.deepEqual(games[2], {
+    name: 'scarlet-violet',
+    label: 'Scarlet & Violet',
+    hasLevels: true,
     groups: [
       ['Level up', ['Evolving: Air slash', 'Lv 12: Dragon breath', 'Lv 39: Scary face']],
-      ['TM', ['Fly', 'Scary face']],
+      ['TM / HM', ['Fly', 'Scary face']],
     ],
   })
-  assert.equal(groupMoves([]), null) // Gigantamax forms have no moves listed
+  assert.equal(games[1].hasLevels, false)
+  assert.deepEqual(movesByGame([]), []) // Gigantamax forms have no moves listed
 })

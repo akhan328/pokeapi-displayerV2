@@ -369,6 +369,7 @@
 
 .panel.wide {
     grid-column: 1 / -1;
+    min-width: 0; /* or the game picker's longest option stretches the page on phones */
 }
 
 .section-title {
@@ -626,6 +627,11 @@
     text-transform: uppercase;
     letter-spacing: 0.06em;
     text-align: center;
+}
+
+.game-select {
+    max-width: 100%;
+    margin-bottom: 16px;
 }
 
 .move-groups {

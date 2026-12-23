@@ -4,9 +4,9 @@ import './App.css'
 import {
   capitalize,
   formatEvolutionCondition,
-  groupMoves,
   idFromUrl,
   joinLines,
+  movesByGame,
   pokemonLabel,
   spaceCase,
   titleCase,
@@ -133,6 +133,7 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [shiny, setShiny] = useState(false)
+  const [game, setGame] = useState(null) // picked in the moves panel, kept for the next Pokemon
   const [names, setNames] = useState([]) // suggestions for the search box
   const [lastId, setLastId] = useState(0) // highest Pokedex number
 
@@ -253,7 +254,7 @@ function App() {
             name: v.pokemon.name,
             label: pokemonLabel(v.pokemon.name, speciesData),
           })),
-        moves: groupMoves(data.moves),
+        moves: movesByGame(data.moves),
         cries: data.cries,
         sprites,
         evolutionStages,
@@ -355,6 +356,11 @@ function App() {
     const male = 100 - female
     return `${male}% Male / ${female}% Female`
   }
+
+  const moves =
+    pokemon?.moves.find((m) => m.name === game) ??
+    pokemon?.moves.find((m) => m.hasLevels) ??
+    pokemon?.moves[0]
 
   return (
     <>
@@ -715,17 +721,29 @@ function App() {
                 </div>
               </div>
 
-              {pokemon.moves && (
+              {moves && (
                 <div className="panel wide">
-                  <h2 className="section-title">Moves in {pokemon.moves.game}</h2>
+                  <h2 className="section-title">Moves</h2>
+                  <select
+                    className="browse-button game-select"
+                    aria-label="Game"
+                    value={moves.name}
+                    onChange={(e) => setGame(e.target.value)}
+                  >
+                    {pokemon.moves.map(({ name, label }) => (
+                      <option key={name} value={name}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
                   <div className="move-groups">
-                    {pokemon.moves.groups.map(([method, moves]) => (
+                    {moves.groups.map(([method, names]) => (
                       <div key={method}>
                         <h3 className="info-label">
-                          {method} ({moves.length})
+                          {method} ({names.length})
                         </h3>
                         <div className="move-list">
-                          {moves.map((move) => (
+                          {names.map((move) => (
                             <span key={move} className="move-badge">
                               {move}
                             </span>

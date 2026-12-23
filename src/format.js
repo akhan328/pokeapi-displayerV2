@@ -7,21 +7,50 @@ const STAT_COMPARISONS = {
 
 const METHOD_LABELS = {
   'level-up': 'Level up',
-  machine: 'TM',
+  machine: 'TM / HM',
   egg: 'Breeding',
   tutor: 'Move tutor',
   reminder: 'Move reminder',
+  train: 'Training',
+  'light-ball-egg': 'Breeding with a Light Ball',
+  'xd-purification': 'Purification',
+  'stadium-surfing-pikachu': 'Pokemon Stadium prize',
 }
 
+// Newest first. PokeAPI's ids don't follow release order: the 1996 games were added late.
 const GAME_LABELS = {
-  'ultra-sun-ultra-moon': 'Ultra Sun & Ultra Moon',
-  'omega-ruby-alpha-sapphire': 'Omega Ruby & Alpha Sapphire',
-  'lets-go-pikachu-lets-go-eevee': "Let's Go, Pikachu! & Eevee!",
-  'sword-shield': 'Sword & Shield',
-  'brilliant-diamond-shining-pearl': 'Brilliant Diamond & Shining Pearl',
-  'legends-arceus': 'Legends: Arceus',
-  'scarlet-violet': 'Scarlet & Violet',
+  champions: 'Champions',
+  'mega-dimension': 'Legends: Z-A - Mega Dimension',
   'legends-za': 'Legends: Z-A',
+  'the-indigo-disk': 'Scarlet & Violet - The Indigo Disk',
+  'the-teal-mask': 'Scarlet & Violet - The Teal Mask',
+  'scarlet-violet': 'Scarlet & Violet',
+  'legends-arceus': 'Legends: Arceus',
+  'brilliant-diamond-shining-pearl': 'Brilliant Diamond & Shining Pearl',
+  'the-crown-tundra': 'Sword & Shield - The Crown Tundra',
+  'the-isle-of-armor': 'Sword & Shield - The Isle of Armor',
+  'sword-shield': 'Sword & Shield',
+  'lets-go-pikachu-lets-go-eevee': "Let's Go, Pikachu! & Eevee!",
+  'ultra-sun-ultra-moon': 'Ultra Sun & Ultra Moon',
+  'sun-moon': 'Sun & Moon',
+  'omega-ruby-alpha-sapphire': 'Omega Ruby & Alpha Sapphire',
+  'x-y': 'X & Y',
+  'black-2-white-2': 'Black 2 & White 2',
+  'black-white': 'Black & White',
+  'heartgold-soulsilver': 'HeartGold & SoulSilver',
+  platinum: 'Platinum',
+  'diamond-pearl': 'Diamond & Pearl',
+  'firered-leafgreen': 'FireRed & LeafGreen',
+  xd: 'XD: Gale of Darkness',
+  colosseum: 'Colosseum',
+  emerald: 'Emerald',
+  'ruby-sapphire': 'Ruby & Sapphire',
+  crystal: 'Crystal',
+  'gold-silver': 'Gold & Silver',
+  yellow: 'Yellow',
+  'red-blue': 'Red & Blue',
+  'blue-japan': 'Blue (Japan)',
+  'red-green-japan': 'Red & Green (Japan)',
 }
 
 export function idFromUrl(url) {
@@ -129,38 +158,40 @@ export function typeMatchups(types) {
     .filter(([, names]) => names.length > 0)
 }
 
-// Moves differ between games, so this uses the newest game that has level-up moves.
-export function groupMoves(moves) {
-  const learned = moves.flatMap(({ move, version_group_details: details }) =>
-    details.map((d) => ({
-      name: capitalize(spaceCase(move.name)),
-      level: d.level_learned_at,
-      method: d.move_learn_method.name,
-      game: d.version_group,
-    }))
-  )
-  const [newest] = learned
-    // PokeAPI added the 1996 Japanese games late, so their ids look like the newest.
-    .filter((m) => m.method === 'level-up' && !m.game.name.endsWith('-japan'))
-    .map((m) => m.game)
-    .sort((a, b) => idFromUrl(b.url) - idFromUrl(a.url))
-  if (!newest) return null
+// Moves differ between games, so this lists every game, newest first:
+// [{ name, label, hasLevels, groups: [['Level up', ['Lv 4: Ember']], ...] }]
+export function movesByGame(moves) {
+  const games = {}
+  for (const { move, version_group_details: details } of moves) {
+    for (const { level_learned_at: level, move_learn_method: method, version_group: game } of details) {
+      games[game.name] ??= {}
+      games[game.name][method.name] ??= []
+      games[game.name][method.name].push({ name: capitalize(spaceCase(move.name)), level })
+    }
+  }
 
-  const inGame = learned
-    .filter((m) => m.game.name === newest.name)
-    .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
-  const methods = new Set([...Object.keys(METHOD_LABELS), ...inGame.map((m) => m.method)])
-  const groups = [...methods].map((method) => {
-    const names = inGame
-      .filter((m) => m.method === method)
+  const listMoves = (method, learned) => {
+    const names = learned
+      .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
       .map(({ name, level }) => {
         if (method !== 'level-up') return name
         return level ? `Lv ${level}: ${name}` : `Evolving: ${name}`
       })
-    return [METHOD_LABELS[method] ?? capitalize(spaceCase(method)), [...new Set(names)]]
-  })
-  return {
-    game: GAME_LABELS[newest.name] ?? titleCase(newest.name),
-    groups: groups.filter(([, names]) => names.length > 0),
+    return [...new Set(names)]
   }
+  const gameOrder = Object.keys(GAME_LABELS) // games missing from it are newer, so they go first
+  const methodOrder = Object.keys(METHOD_LABELS)
+  return Object.keys(games)
+    .sort((a, b) => gameOrder.indexOf(a) - gameOrder.indexOf(b))
+    .map((name) => ({
+      name,
+      label: GAME_LABELS[name] ?? titleCase(name),
+      hasLevels: 'level-up' in games[name],
+      groups: [...new Set([...methodOrder, ...Object.keys(games[name])])]
+        .filter((method) => method in games[name])
+        .map((method) => [
+          METHOD_LABELS[method] ?? capitalize(spaceCase(method)),
+          listMoves(method, games[name][method]),
+        ]),
+    }))
 }
