@@ -57,6 +57,19 @@ function spaceCase(text) {
   return text.replace(/-/g, ' ')
 }
 
+// Turns what people type ("#025", "Mr. Mime", "Flabébé") into PokeAPI's format.
+function toApiName(text) {
+  return text
+    .toLowerCase()
+    .replace('♀', '-f')
+    .replace('♂', '-m')
+    .normalize('NFD') // splits "é" into "e" + accent so the accent is dropped below
+    .replace(/[^\p{L}\p{N}\s-]/gu, '')
+    .trim()
+    .replace(/[\s-]+/g, '-')
+    .replace(/^0+(?=\d)/, '')
+}
+
 function formatEvolutionCondition(details) {
   if (!details) return null
   const parts = []
@@ -242,7 +255,7 @@ function App() {
   }
 
   function handleSearch() {
-    const pokemonName = searchBox.current.value.trim().toLowerCase()
+    const pokemonName = toApiName(searchBox.current.value)
     if (pokemonName) {
       getPokemon(pokemonName)
     }
