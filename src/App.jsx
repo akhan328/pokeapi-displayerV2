@@ -37,6 +37,9 @@ const TYPE_COLORS = {
   fairy: '#D685AD',
 }
 
+// White text is only readable on these; the other type colors need dark text.
+const WHITE_TEXT_TYPES = ['fighting', 'poison', 'ghost', 'dragon', 'dark']
+
 const STAT_LABELS = {
   hp: 'HP',
   attack: 'Attack',
@@ -305,6 +308,7 @@ function App() {
             type="text"
             className="search-input"
             placeholder="Enter Pokemon Name"
+            aria-label="Pokemon name or number"
             ref={searchBox}
             onKeyDown={handleKeyDown}
           />
@@ -313,8 +317,14 @@ function App() {
           </button>
         </div>
 
-        {loading && <p className="status-message">Loading...</p>}
-        {error && <p className="status-message error">{error}</p>}
+        {/* Always on the page, so screen readers announce what appears inside it. */}
+        <div role="status">
+          {loading && <p className="status-message">Loading...</p>}
+          {error && <p className="status-message error">{error}</p>}
+          {!loading && pokemon && (
+            <p className="visually-hidden">Showing {pokemon.label}</p>
+          )}
+        </div>
 
         {!loading && !error && !pokemon && (
           <div className="empty-state">
@@ -346,7 +356,10 @@ function App() {
                 <span
                   key={type}
                   className="type-badge"
-                  style={{ background: TYPE_COLORS[type] ?? '#777' }}
+                  style={{
+                    background: TYPE_COLORS[type] ?? '#aaa',
+                    color: WHITE_TEXT_TYPES.includes(type) ? 'white' : '#20211f',
+                  }}
                 >
                   {capitalize(type)}
                 </span>

@@ -133,6 +133,10 @@
     transition: border-color 0.2s, box-shadow 0.2s;
 }
 
+.search-input::placeholder {
+    color: #666;
+}
+
 .search-input:focus {
     border-color: #2f5c9e;
     box-shadow: 0 0 0 3px rgba(47, 92, 158, 0.18);
@@ -168,7 +172,16 @@
 }
 
 .status-message.error {
-    color: #c42d0b;
+    color: #b02808;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .empty-state {
@@ -177,7 +190,7 @@
     align-items: center;
     gap: 16px;
     padding: 16px 0 8px;
-    color: #888;
+    color: #555;
 }
 
 .empty-image {
@@ -212,11 +225,11 @@
     font-size: 14px;
     font-weight: 700;
     letter-spacing: 0.04em;
-    color: #aaa;
+    color: #555;
 }
 
 .pokemon-genus {
-    color: #888;
+    color: #555;
     font-size: 14px;
     margin: 2px 0 0;
 }
@@ -239,6 +252,7 @@
 
 .flag-badge.legendary {
     background: #c9a227;
+    color: #20211f;
 }
 
 .flag-badge.mythical {
@@ -247,6 +261,7 @@
 
 .flag-badge.baby {
     background: #f48fb1;
+    color: #20211f;
 }
 
 .pokemon-image {
@@ -263,7 +278,6 @@
 }
 
 .type-badge {
-    color: white;
     font-size: 13px;
     font-weight: 600;
     text-transform: uppercase;
@@ -296,7 +310,7 @@
     gap: 4px;
     font-family: var(--font-mono);
     font-size: 10px;
-    color: #6b7864;
+    color: #555;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
@@ -388,12 +402,12 @@
 
 .ability-badge.item {
     background: #fff3e0;
-    color: #c2740b;
+    color: #945504;
 }
 
 .ability-badge.variety {
     background: #e8f6ee;
-    color: #1b8a4c;
+    color: #136b39;
 }
 
 .ability-badge.clickable {
