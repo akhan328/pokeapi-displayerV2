@@ -520,7 +520,7 @@ function App() {
                       <div className="stat-bar-track">
                         <div
                           className="stat-bar-fill"
-                          style={{ width: `${Math.min(stat.value / 1.8, 100)}%` }}
+                          style={{ width: `${(stat.value / 255) * 100}%` }} // 255 is the highest base stat
                         />
                       </div>
                       <span className="stat-value">{stat.value}</span>
