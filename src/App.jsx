@@ -540,6 +540,15 @@ function App() {
                     <span className="info-label">Gender Ratio</span>
                     <span className="info-value">{genderLabel(pokemon.genderRate)}</span>
                   </div>
+                  <div className="info-item wide">
+                    <span className="info-label">EV Yield</span>
+                    <span className="info-value">
+                      {pokemon.stats
+                        .filter((stat) => stat.effort > 0)
+                        .map((stat) => `${stat.effort} ${STAT_LABELS[stat.name]}`)
+                        .join(', ') || 'Unknown'}
+                    </span>
+                  </div>
                 </div>
               </div>
 
