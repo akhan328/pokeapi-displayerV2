@@ -525,6 +525,16 @@
     flex-shrink: 0;
 }
 
+.mega-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    gap: 24px;
+}
+
+.mega .type-list {
+    margin-top: 12px;
+}
+
 .evolution-chain {
     display: flex;
     align-items: center;

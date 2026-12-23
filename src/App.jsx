@@ -6,10 +6,12 @@ import {
   formatEvolutionCondition,
   idFromUrl,
   joinLines,
+  megaBase,
   moveDetails,
   movesByGame,
   pokemonLabel,
   spaceCase,
+  statChanges,
   titleCase,
   toApiName,
   typeMatchups,
@@ -18,6 +20,7 @@ import {
 const API_URL = 'https://pokeapi.co/api/v2/pokemon/'
 const SPECIES_URL = 'https://pokeapi.co/api/v2/pokemon-species/'
 const MOVE_URL = 'https://pokeapi.co/api/v2/move/'
+const FORM_URL = 'https://pokeapi.co/api/v2/pokemon-form/'
 // Pictures are named by species id, so evolutions don't need a request each.
 const ARTWORK_URL =
   'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/'
@@ -113,12 +116,41 @@ async function getMatchups(types) {
   return typeMatchups(await Promise.all(responses.map((r) => r.json())))
 }
 
+async function fetchJson(url) {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`${url} answered ${response.status}`)
+  return response.json()
+}
+
+async function getMegas(speciesData) {
+  const forms = speciesData.varieties.map((v) => v.pokemon.name)
+  const megas = forms.filter((name) => /-mega(-|$)/.test(name))
+  return Promise.all(
+    megas.map(async (name) => {
+      const [mega, base, form] = await Promise.all([
+        fetchJson(API_URL + name),
+        fetchJson(API_URL + megaBase(name, forms)),
+        fetchJson(FORM_URL + name),
+      ])
+      const [stone] = form.trigger_conditions
+      return {
+        name,
+        label: pokemonLabel(name, speciesData),
+        image: mega.sprites.other['official-artwork'].front_default ?? mega.sprites.front_default,
+        types: mega.types.map((t) => t.type.name),
+        ability: mega.abilities[0] ? titleCase(mega.abilities[0].ability.name) : 'Unknown',
+        needs: stone ? titleCase(stone.name) : 'Dragon Ascent (move)', // only Rayquaza has no stone
+        stats: statChanges(base.stats, mega.stats),
+      }
+    })
+  )
+}
+
 // The TM, HM or TR that teaches the move in the given game, such as "HM02".
 async function getMachine({ machines }, game) {
   const entry = machines.find((m) => m.version_group.name === game)
   if (!entry) return
-  const response = await fetch(entry.machine.url)
-  return (await response.json()).item.name.toUpperCase()
+  return (await fetchJson(entry.machine.url)).item.name.toUpperCase()
 }
 
 function TypeBadge({ type }) {
@@ -240,9 +272,10 @@ function App() {
         console.error(err)
         return null
       }
-      const [evolutionStages, matchups] = await Promise.all([
+      const [evolutionStages, matchups, megas] = await Promise.all([
         getEvolutionStages(speciesData.evolution_chain.url).catch(orNull),
         getMatchups(data.types).catch(orNull),
+        getMegas(speciesData).catch(orNull),
       ])
 
       const sprites = SPRITE_LABELS.map(([key, label]) => ({
@@ -325,6 +358,7 @@ function App() {
         sprites,
         evolutionStages,
         matchups,
+        megas,
       })
     } catch (err) {
       if (search !== latestSearch.current) return
@@ -407,9 +441,7 @@ function App() {
     setMove(opened)
     let result
     try {
-      const response = await fetch(`${MOVE_URL}${name}/`)
-      if (!response.ok) throw new Error(`Move request failed: ${response.status}`)
-      const data = await response.json()
+      const data = await fetchJson(`${MOVE_URL}${name}/`)
       const machine = await getMachine(data, gameName).catch(console.error)
       result = { name, data, machine }
     } catch (err) {
@@ -786,6 +818,48 @@ function App() {
                               </button>
                             )
                           })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {pokemon.megas?.length > 0 && (
+                <div className="panel wide">
+                  <h2 className="section-title">Mega Evolution</h2>
+                  <div className="mega-list">
+                    {pokemon.megas.map((mega) => (
+                      <div className="mega" key={mega.name}>
+                        <button
+                          className="evolution-entry"
+                          onClick={() => selectPokemon(mega.name, mega.label)}
+                        >
+                          <img src={mega.image} alt="" />
+                          <span className="evolution-name">{mega.label}</span>
+                        </button>
+                        <div className="type-list">
+                          {mega.types.map((type) => (
+                            <TypeBadge key={type} type={type} />
+                          ))}
+                        </div>
+                        <div className="info-grid">
+                          <div className="info-item">
+                            <span className="info-label">Needs</span>
+                            <span className="info-value">{mega.needs}</span>
+                          </div>
+                          <div className="info-item">
+                            <span className="info-label">Ability</span>
+                            <span className="info-value">{mega.ability}</span>
+                          </div>
+                          {mega.stats.map(({ name, from, to, change }) => (
+                            <div className="info-item" key={name}>
+                              <span className="info-label">{STAT_LABELS[name]}</span>
+                              <span className="info-value">
+                                {from} → {to} ({change})
+                              </span>
+                            </div>
+                          ))}
                         </div>
                       </div>
                     ))}

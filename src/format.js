@@ -232,3 +232,24 @@ export function moveDetails(move, game) {
     description: description ? joinLines(description) : null,
   }
 }
+
+// The only Megas that don't evolve from the form their name suggests.
+const MEGA_BASES = {
+  'floette-mega': 'floette-eternal',
+  'zygarde-mega': 'zygarde-complete',
+}
+
+// Picks a Mega's starting form from its species' forms, which PokeAPI lists default first.
+export function megaBase(mega, forms) {
+  const name = MEGA_BASES[mega] ?? mega.replace(/-mega(-.)?$/, '')
+  return forms.includes(name) ? name : forms[0]
+}
+
+export function statChanges(before, after) {
+  return before
+    .map(({ stat, base_stat: from }, i) => {
+      const to = after[i].base_stat
+      return { name: stat.name, from, to, change: `${to > from ? '+' : ''}${to - from}` }
+    })
+    .filter(({ from, to }) => from !== to)
+}

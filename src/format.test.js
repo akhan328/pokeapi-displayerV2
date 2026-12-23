@@ -3,9 +3,11 @@ import assert from 'node:assert/strict'
 import {
   formatEvolutionCondition,
   joinLines,
+  megaBase,
   moveDetails,
   movesByGame,
   pokemonLabel,
+  statChanges,
   toApiName,
   typeMatchups,
 } from './format.js'
@@ -232,4 +234,25 @@ test('move details use the values from the chosen game', () => {
   const growl = { ...bite, damage_class: { name: 'status' }, flavor_text_entries: [] }
   assert.equal(moveDetails(growl, 'emerald').category, 'status')
   assert.equal(moveDetails(growl, 'emerald').description, null)
+})
+
+test('each Mega is compared with the form it evolves from', () => {
+  const base = (mega, ...others) => megaBase(mega, [...others, mega])
+  assert.equal(base('charizard-mega-x', 'charizard', 'charizard-gmax'), 'charizard')
+  assert.equal(base('meowstic-female-mega', 'meowstic-male', 'meowstic-female'), 'meowstic-female')
+  assert.equal(base('pyroar-mega', 'pyroar-male'), 'pyroar-male')
+  assert.equal(base('floette-mega', 'floette', 'floette-eternal'), 'floette-eternal')
+  assert.equal(base('zygarde-mega', 'zygarde-50', 'zygarde-complete'), 'zygarde-complete')
+})
+
+test('stat changes skip stats that stay the same', () => {
+  const stats = (hp, attack, speed) => [
+    { base_stat: hp, stat: { name: 'hp' } },
+    { base_stat: attack, stat: { name: 'attack' } },
+    { base_stat: speed, stat: { name: 'speed' } },
+  ]
+  assert.deepEqual(statChanges(stats(65, 90, 75), stats(65, 150, 60)), [
+    { name: 'attack', from: 90, to: 150, change: '+60' },
+    { name: 'speed', from: 75, to: 60, change: '-15' },
+  ])
 })
