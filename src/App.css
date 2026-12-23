@@ -660,6 +660,40 @@
     font-weight: 600;
     padding: 5px 12px;
     border-radius: 999px;
+    cursor: pointer;
+}
+
+.move-badge:hover {
+    background: #eef0ff;
+}
+
+.move-dialog {
+    width: min(380px, calc(100% - 32px));
+    margin: auto;
+    padding: 18px 20px;
+    border: 1px solid #c7d0bc;
+    border-radius: 10px;
+    background: #fbfcf9;
+    color: #222;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.move-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.move-dialog .type-list {
+    justify-content: flex-start;
+    margin: 8px 0 14px;
+}
+
+.move-dialog .info-grid {
+    margin-bottom: 14px;
+}
+
+.move-dialog form {
+    margin-top: 16px;
 }
 
 .attribution {

@@ -159,25 +159,26 @@ export function typeMatchups(types) {
 }
 
 // Moves differ between games, so this lists every game, newest first:
-// [{ name, label, hasLevels, groups: [['Level up', ['Lv 4: Ember']], ...] }]
+// [{ name, label, hasLevels, groups: [{ method: 'Level up', moves: [{ name: 'ember', label: 'Lv 4: Ember' }] }] }]
 export function movesByGame(moves) {
   const games = {}
   for (const { move, version_group_details: details } of moves) {
     for (const { level_learned_at: level, move_learn_method: method, version_group: game } of details) {
       games[game.name] ??= {}
       games[game.name][method.name] ??= []
-      games[game.name][method.name].push({ name: capitalize(spaceCase(move.name)), level })
+      games[game.name][method.name].push({ name: move.name, level })
     }
   }
 
   const listMoves = (method, learned) => {
-    const names = learned
+    const labels = learned
       .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
       .map(({ name, level }) => {
-        if (method !== 'level-up') return name
-        return level ? `Lv ${level}: ${name}` : `Evolving: ${name}`
+        const label = capitalize(spaceCase(name))
+        if (method !== 'level-up') return [label, name]
+        return [level ? `Lv ${level}: ${label}` : `Evolving: ${label}`, name]
       })
-    return [...new Set(names)]
+    return [...new Map(labels)].map(([label, name]) => ({ name, label })) // each label once
   }
   const gameOrder = Object.keys(GAME_LABELS) // games missing from it are newer, so they go first
   const methodOrder = Object.keys(METHOD_LABELS)
@@ -189,9 +190,45 @@ export function movesByGame(moves) {
       hasLevels: 'level-up' in games[name],
       groups: [...new Set([...methodOrder, ...Object.keys(games[name])])]
         .filter((method) => method in games[name])
-        .map((method) => [
-          METHOD_LABELS[method] ?? capitalize(spaceCase(method)),
-          listMoves(method, games[name][method]),
-        ]),
+        .map((method) => ({
+          method: METHOD_LABELS[method] ?? capitalize(spaceCase(method)),
+          moves: listMoves(method, games[name][method]),
+        })),
     }))
+}
+
+// Until Diamond & Pearl, damaging moves of these types were special and all others physical.
+const OLD_SPECIAL_TYPES = [
+  'fire', 'water', 'grass', 'electric', 'psychic', 'ice', 'dragon', 'dark',
+]
+
+// A move as it was in the given game: PokeAPI lists today's values, plus the
+// old ones with the game each of them changed in.
+export function moveDetails(move, game) {
+  const newestFirst = Object.keys(GAME_LABELS)
+  const age = (name) => newestFirst.indexOf(name)
+  const past = move.past_values
+    .filter((old) => age(game) > age(old.version_group.name))
+    .sort((a, b) => age(b.version_group.name) - age(a.version_group.name))
+  const inGame = (key) => past.find((old) => old[key] != null)?.[key] ?? move[key]
+
+  const type = inGame('type').name
+  let category = move.damage_class.name
+  if (category !== 'status' && age(game) > age('diamond-pearl')) {
+    category = OLD_SPECIAL_TYPES.includes(type) ? 'special' : 'physical'
+  }
+  const isEnglish = (entry) => entry.language.name === 'en'
+  const oldEffect = past.find((old) => old.effect_entries.some(isEnglish))
+  const description =
+    (oldEffect ?? move).effect_entries.find(isEnglish)?.short_effect ??
+    move.flavor_text_entries.findLast(isEnglish)?.flavor_text
+  return {
+    type,
+    category,
+    power: inGame('power'),
+    accuracy: inGame('accuracy'),
+    pp: inGame('pp'),
+    chance: oldEffect ? oldEffect.effect_chance : inGame('effect_chance'),
+    description: description ? joinLines(description) : null,
+  }
 }

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   formatEvolutionCondition,
   joinLines,
+  moveDetails,
   movesByGame,
   pokemonLabel,
   toApiName,
@@ -134,10 +135,101 @@ test('moves are listed by game, newest first, then by how they are learned', () 
     label: 'Scarlet & Violet',
     hasLevels: true,
     groups: [
-      ['Level up', ['Evolving: Air slash', 'Lv 12: Dragon breath', 'Lv 39: Scary face']],
-      ['TM / HM', ['Fly', 'Scary face']],
+      {
+        method: 'Level up',
+        moves: [
+          { name: 'air-slash', label: 'Evolving: Air slash' },
+          { name: 'dragon-breath', label: 'Lv 12: Dragon breath' },
+          { name: 'scary-face', label: 'Lv 39: Scary face' },
+        ],
+      },
+      {
+        method: 'TM / HM',
+        moves: [
+          { name: 'fly', label: 'Fly' },
+          { name: 'scary-face', label: 'Scary face' },
+        ],
+      },
     ],
   })
   assert.equal(games[1].hasLevels, false)
   assert.deepEqual(movesByGame([]), []) // Gigantamax forms have no moves listed
+})
+
+test('move details use the values from the chosen game', () => {
+  const en = { name: 'en' }
+  const until = (game, values) => ({
+    version_group: { name: game },
+    effect_entries: [],
+    ...values,
+  })
+  const tackle = {
+    type: { name: 'normal' },
+    damage_class: { name: 'physical' },
+    power: 40,
+    accuracy: 100,
+    pp: 35,
+    effect_chance: null,
+    effect_entries: [{ language: en, short_effect: 'Inflicts regular damage.' }],
+    flavor_text_entries: [],
+    past_values: [
+      until('black-white', { power: 35, accuracy: 95, pp: null, type: null }),
+      until('sun-moon', { power: 50, accuracy: null, pp: null, type: null }),
+    ],
+  }
+  const powerAndAccuracy = (game) => {
+    const { power, accuracy } = moveDetails(tackle, game)
+    return [power, accuracy]
+  }
+  assert.deepEqual(powerAndAccuracy('scarlet-violet'), [40, 100])
+  assert.deepEqual(powerAndAccuracy('sun-moon'), [40, 100])
+  assert.deepEqual(powerAndAccuracy('x-y'), [50, 100])
+  assert.deepEqual(powerAndAccuracy('red-blue'), [35, 95])
+  assert.deepEqual(powerAndAccuracy('some-new-game'), [40, 100])
+  assert.equal(moveDetails(tackle, 'x-y').description, 'Inflicts regular damage.')
+
+  // Before Diamond & Pearl, the type decided whether a move was physical or special.
+  const bite = {
+    ...tackle,
+    type: { name: 'dark' },
+    effect_chance: 30,
+    effect_entries: [],
+    flavor_text_entries: [
+      { language: en, flavor_text: 'An old text.' },
+      { language: en, flavor_text: 'Bites with\nvicious fangs.' },
+      { language: { name: 'fr' }, flavor_text: 'Mord.' },
+    ],
+    past_values: [until('gold-silver', { type: { name: 'normal' }, effect_chance: 10 })],
+  }
+  const summary = (move, game) => {
+    const { type, category, chance } = moveDetails(move, game)
+    return [type, category, chance]
+  }
+  assert.deepEqual(summary(bite, 'diamond-pearl'), ['dark', 'physical', 30])
+  assert.deepEqual(summary(bite, 'emerald'), ['dark', 'special', 30])
+  assert.deepEqual(summary(bite, 'red-blue'), ['normal', 'physical', 10])
+  assert.equal(moveDetails(bite, 'emerald').description, 'Bites with vicious fangs.')
+
+  // Rock Slide couldn't make the target flinch in Red & Blue.
+  const rockSlide = {
+    ...tackle,
+    effect_chance: 30,
+    effect_entries: [{ language: en, short_effect: 'May flinch.' }],
+    past_values: [
+      until('gold-silver', {
+        effect_chance: null,
+        effect_entries: [{ language: en, short_effect: 'No additional effect.' }],
+      }),
+    ],
+  }
+  const effect = (game) => {
+    const { chance, description } = moveDetails(rockSlide, game)
+    return [chance, description]
+  }
+  assert.deepEqual(effect('gold-silver'), [30, 'May flinch.'])
+  assert.deepEqual(effect('red-blue'), [null, 'No additional effect.'])
+
+  const growl = { ...bite, damage_class: { name: 'status' }, flavor_text_entries: [] }
+  assert.equal(moveDetails(growl, 'emerald').category, 'status')
+  assert.equal(moveDetails(growl, 'emerald').description, null)
 })

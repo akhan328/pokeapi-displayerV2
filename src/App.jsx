@@ -6,6 +6,7 @@ import {
   formatEvolutionCondition,
   idFromUrl,
   joinLines,
+  moveDetails,
   movesByGame,
   pokemonLabel,
   spaceCase,
@@ -16,6 +17,7 @@ import {
 
 const API_URL = 'https://pokeapi.co/api/v2/pokemon/'
 const SPECIES_URL = 'https://pokeapi.co/api/v2/pokemon-species/'
+const MOVE_URL = 'https://pokeapi.co/api/v2/move/'
 // Pictures are named by species id, so evolutions don't need a request each.
 const ARTWORK_URL =
   'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/'
@@ -125,6 +127,59 @@ function TypeBadge({ type }) {
   )
 }
 
+function MoveDialog({ move, game, onClose }) {
+  const dialog = useRef(null)
+  useEffect(() => dialog.current.showModal(), [])
+
+  const details = move.data && moveDetails(move.data, game.name)
+  return (
+    <dialog
+      ref={dialog}
+      className="move-dialog"
+      aria-labelledby="move-name"
+      closedby="any" // clicking outside closes it, where the browser supports that
+      onClose={onClose}
+    >
+      <h2 id="move-name" className="section-title">
+        {spaceCase(move.name)}
+      </h2>
+      <div role="status">
+        {!move.data && !move.failed && <p>Loading...</p>}
+        {move.failed && <p>This move could not be loaded. Close this and try again.</p>}
+        {details && (
+          <>
+            <p className="info-label">In {game.label}</p>
+            <div className="type-list">
+              <TypeBadge type={details.type} />
+            </div>
+            <div className="info-grid">
+              {[
+                ['Category', capitalize(details.category)],
+                ['Power', details.power ?? '—'],
+                ['Accuracy', details.accuracy ? `${details.accuracy}%` : '—'],
+                ['PP', details.pp ?? '—'],
+                ['Effect chance', details.chance && `${details.chance}%`],
+              ].map(
+                ([label, value]) =>
+                  value && (
+                    <div key={label} className="info-item">
+                      <span className="info-label">{label}</span>
+                      <span className="info-value">{value}</span>
+                    </div>
+                  )
+              )}
+            </div>
+            <p>{details.description ?? 'No description available.'}</p>
+          </>
+        )}
+      </div>
+      <form method="dialog">
+        <button className="browse-button">Close</button>
+      </form>
+    </dialog>
+  )
+}
+
 function App() {
   const searchBox = useRef(null)
   const latestSearch = useRef(0) // replies from any older search are ignored
@@ -134,6 +189,7 @@ function App() {
   const [error, setError] = useState(null)
   const [shiny, setShiny] = useState(false)
   const [game, setGame] = useState(null) // picked in the moves panel, kept for the next Pokemon
+  const [move, setMove] = useState(null) // open in the pop-up: { name, data, failed }
   const [names, setNames] = useState([]) // suggestions for the search box
   const [lastId, setLastId] = useState(0) // highest Pokedex number
 
@@ -205,6 +261,7 @@ function App() {
       // Links use the real name, even if the search was "25".
       window.history.replaceState(null, '', `?pokemon=${data.name}`)
       setShiny(false)
+      setMove(null)
       setPokemon({
         label: pokemonLabel(data.name, speciesData),
         speciesId: idFromUrl(data.species.url),
@@ -334,6 +391,21 @@ function App() {
 
   function selectNumber(id) {
     selectPokemon(id, names[id - 1] ?? id)
+  }
+
+  async function openMove(name) {
+    setMove({ name })
+    let result
+    try {
+      const response = await fetch(`${MOVE_URL}${name}/`)
+      if (!response.ok) throw new Error(`Move request failed: ${response.status}`)
+      result = { name, data: await response.json() }
+    } catch (err) {
+      console.error(err)
+      result = { name, failed: true }
+    }
+    // Ignore the answer if the pop-up was closed or shows another move by now.
+    setMove((open) => (open?.name === name ? result : open))
   }
 
   function handleKeyDown(e) {
@@ -737,21 +809,28 @@ function App() {
                     ))}
                   </select>
                   <div className="move-groups">
-                    {moves.groups.map(([method, names]) => (
+                    {moves.groups.map(({ method, moves: learned }) => (
                       <div key={method}>
                         <h3 className="info-label">
-                          {method} ({names.length})
+                          {method} ({learned.length})
                         </h3>
                         <div className="move-list">
-                          {names.map((move) => (
-                            <span key={move} className="move-badge">
-                              {move}
-                            </span>
+                          {learned.map(({ name, label }) => (
+                            <button
+                              key={label}
+                              className="move-badge"
+                              onClick={() => openMove(name)}
+                            >
+                              {label}
+                            </button>
                           ))}
                         </div>
                       </div>
                     ))}
                   </div>
+                  {move && (
+                    <MoveDialog move={move} game={moves} onClose={() => setMove(null)} />
+                  )}
                 </div>
               )}
             </div>
