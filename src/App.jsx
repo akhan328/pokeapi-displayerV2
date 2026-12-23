@@ -1,6 +1,14 @@
 import { useRef, useState } from 'react'
 import qUnown from './assets/qUnown.png'
 import './App.css'
+import {
+  capitalize,
+  formatEvolutionCondition,
+  pokemonLabel,
+  spaceCase,
+  titleCase,
+  toApiName,
+} from './format.js'
 
 const API_URL = 'https://pokeapi.co/api/v2/pokemon/'
 const SPECIES_URL = 'https://pokeapi.co/api/v2/pokemon-species/'
@@ -38,13 +46,6 @@ const STAT_LABELS = {
   speed: 'Speed',
 }
 
-// Hitmonlee, Hitmonchan and Hitmontop depend on which stat is higher.
-const STAT_COMPARISONS = {
-  1: 'Attack > Defense',
-  0: 'Attack = Defense',
-  '-1': 'Attack < Defense',
-}
-
 // PokeAPI's own names differ from the ones in the games.
 const EGG_GROUP_LABELS = {
   water1: 'Water 1',
@@ -70,83 +71,6 @@ const SPRITE_LABELS = [
 
 function idFromUrl(url) {
   return Number(url.split('/').filter(Boolean).pop())
-}
-
-function capitalize(text) {
-  return text.charAt(0).toUpperCase() + text.slice(1)
-}
-
-function spaceCase(text) {
-  return text.replace(/-/g, ' ')
-}
-
-function titleCase(text) {
-  return text.split('-').map(capitalize).join(' ')
-}
-
-// "charizard-mega-x" becomes "Charizard (Mega X)", using the species' official English name.
-function pokemonLabel(name, species) {
-  const english = species.names.find((entry) => entry.language.name === 'en')
-  const label = english ? english.name : titleCase(species.name)
-  const form = name.slice(species.name.length + 1)
-  return form ? `${label} (${titleCase(form)})` : label
-}
-
-// Turns what people type ("#025", "Mr. Mime", "Flabébé") into PokeAPI's format.
-function toApiName(text) {
-  return text
-    .toLowerCase()
-    .replace('♀', '-f')
-    .replace('♂', '-m')
-    .normalize('NFD') // splits "é" into "e" + accent so the accent is dropped below
-    .replace(/[^\p{L}\p{N}\s-]/gu, '')
-    .trim()
-    .replace(/[\s-]+/g, '-')
-    .replace(/^0+(?=\d)/, '')
-}
-
-function formatEvolutionCondition(methods) {
-  const details = methods.find((m) => m.is_default) ?? methods[0]
-  if (!details) return null
-  const parts = []
-  if (details.min_level) parts.push(`Level ${details.min_level}`)
-  if (details.item) parts.push(`Use ${capitalize(spaceCase(details.item.name))}`)
-  if (details.held_item) parts.push(`Hold ${capitalize(spaceCase(details.held_item.name))}`)
-  if (details.min_happiness) parts.push(`Happiness ${details.min_happiness}+`)
-  if (details.min_beauty) parts.push(`Beauty ${details.min_beauty}+`)
-  if (details.time_of_day) parts.push(capitalize(details.time_of_day))
-  if (details.known_move) parts.push(`Know ${capitalize(spaceCase(details.known_move.name))}`)
-  if (details.known_move_type) parts.push(`Know a ${capitalize(details.known_move_type.name)} move`)
-  if (details.used_move) {
-    const style = details.trigger?.name === 'agile-style-move' ? ' in agile style' : ''
-    parts.push(`Use ${capitalize(spaceCase(details.used_move.name))} ${details.min_move_count} times${style}`)
-  }
-  if (details.min_steps) parts.push(`Walk ${details.min_steps} steps`)
-  if (details.min_damage_taken) {
-    const kind = details.trigger?.name === 'recoil-damage' ? 'recoil damage' : 'damage'
-    parts.push(`Take ${details.min_damage_taken} ${kind}`)
-  }
-  // If methods differ by gender, both evolve and gender only picks the form (e.g. Meowstic).
-  if (details.gender && methods.every((m) => m.gender === details.gender)) {
-    parts.push(details.gender === 1 ? 'Female' : 'Male')
-  }
-  if (details.relative_physical_stats !== null) {
-    parts.push(STAT_COMPARISONS[details.relative_physical_stats])
-  }
-  if (details.party_species) parts.push(`With ${capitalize(spaceCase(details.party_species.name))} in party`)
-  if (details.party_type) parts.push(`With a ${capitalize(details.party_type.name)} type in party`)
-  if (details.location) parts.push(`At ${capitalize(spaceCase(details.location.name))}`)
-  if (details.needs_overworld_rain) parts.push('While raining')
-  if (details.turn_upside_down) parts.push('Console upside down')
-  if (details.needs_multiplayer) parts.push('In multiplayer')
-  if (details.trigger && details.trigger.name === 'trade') {
-    parts.push(details.trade_species ? `Trade for ${capitalize(spaceCase(details.trade_species.name))}` : 'Trade')
-  }
-  if (details.trigger && details.trigger.name === 'shed') parts.push('Has empty slot')
-  if (parts.length === 0 && details.trigger) {
-    parts.push(capitalize(spaceCase(details.trigger.name)))
-  }
-  return parts.join(', ')
 }
 
 async function getEvolutionStages(evolutionChainUrl) {

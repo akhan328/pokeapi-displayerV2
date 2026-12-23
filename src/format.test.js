@@ -1,0 +1,77 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { formatEvolutionCondition, pokemonLabel, toApiName } from './format.js'
+
+// Small stand-ins for PokeAPI's data, holding only the parts the helpers read.
+const species = (name, english) => ({
+  name,
+  names: [{ language: { name: 'en' }, name: english }],
+})
+const method = (details) => ({
+  trigger: { name: 'level-up' },
+  relative_physical_stats: null,
+  ...details,
+})
+
+test('search text is turned into the name PokeAPI uses', () => {
+  const searches = [
+    ['#025', '25'],
+    [' Pikachu ', 'pikachu'],
+    ['Mr. Mime', 'mr-mime'],
+    ["Farfetch'd", 'farfetchd'],
+    ['Flabébé', 'flabebe'],
+    ['Nidoran♀', 'nidoran-f'],
+    ['Ho-Oh', 'ho-oh'],
+    ['?', ''],
+  ]
+  for (const [typed, expected] of searches) assert.equal(toApiName(typed), expected)
+})
+
+test('labels use the official name, and searching a label finds the same Pokemon', () => {
+  const labels = [
+    ['mr-mime', species('mr-mime', 'Mr. Mime'), 'Mr. Mime'],
+    ['charizard-mega-x', species('charizard', 'Charizard'), 'Charizard (Mega X)'],
+  ]
+  for (const [name, kind, expected] of labels) {
+    assert.equal(pokemonLabel(name, kind), expected)
+    assert.equal(toApiName(expected), name)
+  }
+})
+
+test('evolution labels use the default method, not the first one', () => {
+  const leafeon = [
+    method({ location: { name: 'eterna-forest' } }),
+    method({ is_default: true, trigger: { name: 'use-item' }, item: { name: 'leaf-stone' } }),
+  ]
+  assert.equal(formatEvolutionCondition(leafeon), 'Use Leaf stone')
+})
+
+test('evolution labels compare Attack and Defense, including when they are equal', () => {
+  const label = (stats) =>
+    formatEvolutionCondition([method({ min_level: 20, relative_physical_stats: stats })])
+  assert.equal(label(1), 'Level 20, Attack > Defense')
+  assert.equal(label(0), 'Level 20, Attack = Defense')
+  assert.equal(label(-1), 'Level 20, Attack < Defense')
+  assert.equal(label(null), 'Level 20')
+})
+
+test('evolution labels show gender only when it is required', () => {
+  const female = method({ is_default: true, min_level: 25, gender: 1 })
+  const male = method({ is_default: true, min_level: 25, gender: 2 })
+  assert.equal(formatEvolutionCondition([female]), 'Level 25, Female')
+  assert.equal(formatEvolutionCondition([male, female]), 'Level 25')
+})
+
+test('evolution labels cover trades, unusual triggers and missing details', () => {
+  const trade = method({ trigger: { name: 'trade' } })
+  assert.equal(formatEvolutionCondition([trade]), 'Trade')
+  assert.equal(
+    formatEvolutionCondition([{ ...trade, trade_species: { name: 'shelmet' } }]),
+    'Trade for Shelmet'
+  )
+  assert.equal(
+    formatEvolutionCondition([method({ trigger: { name: 'three-critical-hits' } })]),
+    'Three critical hits'
+  )
+  assert.equal(formatEvolutionCondition([]), null)
+})
