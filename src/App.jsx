@@ -178,7 +178,6 @@ function App() {
 
       if (search !== latestSearch.current) return
       setPokemon({
-        id: data.id,
         label: pokemonLabel(data.name, speciesData),
         speciesId: idFromUrl(data.species.url),
         isDefault: data.is_default,
@@ -337,7 +336,7 @@ function App() {
             <div className="pokemon-header">
               <h1 className="pokemon-name">{pokemon.label}</h1>
               <span className="pokemon-id">
-                #{String(pokemon.id).padStart(3, '0')}
+                #{String(pokemon.speciesId).padStart(3, '0')}
               </span>
             </div>
             {pokemon.genus && <p className="pokemon-genus">{pokemon.genus}</p>}
