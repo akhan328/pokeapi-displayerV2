@@ -26,6 +26,7 @@ import {
   toApiName,
   typeMatchups,
 } from './format.js'
+import Guess from './Guess.jsx'
 import StatCalculator from './StatCalculator.jsx'
 import Team from './Team.jsx'
 import TypeBadge from './TypeBadge.jsx'
@@ -59,7 +60,12 @@ const SPRITE_LABELS = [
 ]
 
 // Pages other than a single Pokemon, opened with an address like ?page=browse.
-const PAGES = { browse: 'Browse all', compare: 'Compare', team: 'Team builder' }
+const PAGES = {
+  browse: 'Browse all',
+  compare: 'Compare',
+  team: 'Team builder',
+  guess: "Who's that Pokemon?",
+}
 
 async function getEvolutionStages(evolutionChainUrl) {
   const response = await fetch(evolutionChainUrl)
@@ -642,6 +648,8 @@ function App() {
             onPick={(picks) => openPage('team', picks.map((p) => p.name))}
           />
         )}
+
+        {!loading && !error && page === 'guess' && <Guess everyone={everyone} />}
 
         {!loading && !error && !pokemon && !page && (
           <div className="empty-state">

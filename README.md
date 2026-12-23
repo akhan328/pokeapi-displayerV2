@@ -19,6 +19,7 @@ A second pass at my original `pokeapi-displayer` project, this time rebuilt with
 - Browse every Pokemon and filter by type, generation, or stats
 - Compare two Pokemon side by side
 - A team builder that shows which weaknesses your team shares
+- A "Who's that Pokemon?" guessing game
 - Name suggestions while typing, plus Previous, Next, and Random buttons
 - A link for every Pokemon and form that works with refresh, Back, and Forward
 - A shiny toggle for the main artwork, and a male/female one for Pokemon that differ

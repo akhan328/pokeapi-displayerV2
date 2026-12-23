@@ -847,6 +847,34 @@ button.sprite-item[aria-pressed='true'] {
     margin-bottom: 4px;
 }
 
+.guess {
+    max-width: 460px;
+    margin-inline: auto;
+}
+
+.guess-image {
+    display: block;
+    width: min(240px, 100%);
+    aspect-ratio: 1;
+    margin: 0 auto;
+}
+
+.silhouette {
+    filter: brightness(0);
+}
+
+.guess .found {
+    min-height: 1.5em;
+    text-align: center;
+}
+
+.guess-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 12px;
+}
+
 .compare {
     width: 100%;
     margin-top: 18px;
