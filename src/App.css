@@ -121,6 +121,7 @@
 
 .search-input {
     flex: 1;
+    min-width: 0;
     border: 1px solid #b9c4ad;
     border-radius: 8px;
     height: 40px;
@@ -199,6 +200,7 @@
 }
 
 .pokemon-name {
+    text-align: center;
     font-size: 30px;
     font-weight: 700;
     margin: 0;
