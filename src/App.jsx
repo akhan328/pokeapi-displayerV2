@@ -26,6 +26,7 @@ import {
   toApiName,
   typeMatchups,
 } from './format.js'
+import Team from './Team.jsx'
 import TypeBadge from './TypeBadge.jsx'
 
 const API_URL = 'https://pokeapi.co/api/v2/pokemon/'
@@ -57,7 +58,7 @@ const SPRITE_LABELS = [
 ]
 
 // Pages other than a single Pokemon, opened with an address like ?page=browse.
-const PAGES = { browse: 'Browse all', compare: 'Compare' }
+const PAGES = { browse: 'Browse all', compare: 'Compare', team: 'Team builder' }
 
 async function getEvolutionStages(evolutionChainUrl) {
   const response = await fetch(evolutionChainUrl)
@@ -629,6 +630,14 @@ function App() {
             everyone={everyone}
             picked={findPicked(2)}
             onPick={(picks) => openPage('compare', picks.map((p) => p.name))}
+          />
+        )}
+
+        {!loading && !error && page === 'team' && (
+          <Team
+            everyone={everyone}
+            picked={findPicked(6)}
+            onPick={(picks) => openPage('team', picks.map((p) => p.name))}
           />
         )}
 

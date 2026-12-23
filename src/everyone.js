@@ -1,9 +1,9 @@
-import { STAT_LABELS } from './constants.js'
+import { STAT_LABELS, TYPE_COLORS } from './constants.js'
 import { pokemonLabel, toApiName } from './format.js'
 
 const GRAPHQL_URL = 'https://graphql.pokeapi.co/v1beta2'
 
-// Loads the types and stats of every Pokemon at once; the normal API needs a request for each.
+// Loads the types and stats of every Pokemon, and the type chart, at once; the normal API needs a request for each.
 const QUERY = `{
   pokemon(order_by: { id: asc }) {
     id
@@ -20,6 +20,10 @@ const QUERY = `{
       }
     }
   }
+  types: type {
+    name
+    damages: typeefficacies { damage_factor target: TypeByTargetTypeId { name } }
+  }
 }`
 
 export async function getEveryone() {
@@ -30,10 +34,10 @@ export async function getEveryone() {
   })
   const { data, errors } = await response.json()
   if (!data) throw new Error(`PokeAPI couldn't list every Pokemon: ${JSON.stringify(errors)}`)
-  return listEveryone(data.pokemon)
+  return listEveryone(data.pokemon, data.types)
 }
 
-export function listEveryone(rows) {
+export function listEveryone(rows, attackers) {
   const seen = new Set()
   return rows.map(({ id, name, types, stats, species }) => {
     // Forms such as Pikachu's caps only look different, so lists can leave them out.
@@ -41,6 +45,7 @@ export function listEveryone(rows) {
     const repeat = seen.has(key)
     seen.add(key)
 
+    const ownTypes = types.map((t) => t.type.name)
     const values = stats.map((s) => s.base_stat) // in the same order as STAT_LABELS
     return {
       id,
@@ -49,11 +54,20 @@ export function listEveryone(rows) {
       speciesId: species.id,
       label: pokemonLabel(name, species),
       generation: species.generation.name.split('-')[1].toUpperCase(),
-      types: types.map((t) => t.type.name),
+      types: ownTypes,
       stats: {
         ...Object.fromEntries(Object.keys(STAT_LABELS).map((stat, i) => [stat, values[i]])),
         total: values.reduce((sum, value) => sum + value, 0),
       },
+      // How much damage each attacking type does to it, such as { fire: 2, water: 0.5 }.
+      takes: Object.fromEntries(
+        attackers.map((attacker) => [
+          attacker.name,
+          attacker.damages
+            .filter((damage) => ownTypes.includes(damage.target.name))
+            .reduce((total, damage) => (total * damage.damage_factor) / 100, 1),
+        ])
+      ),
       repeat,
     }
   })
@@ -77,4 +91,16 @@ export function findPokemon(everyone, text) {
     everyone.find((p) => p.name === name || String(p.id) === name) ??
     everyone.find((p) => p.species === name) // "deoxys" is only listed by form; the default is first
   )
+}
+
+// Attacking types that two or more of the team are weak to, worst first.
+export function sharedWeaknesses(team) {
+  return Object.keys(TYPE_COLORS)
+    .map((type) => ({
+      type,
+      weak: team.filter((p) => p.takes[type] > 1),
+      resists: team.filter((p) => p.takes[type] < 1),
+    }))
+    .filter(({ weak }) => weak.length > 1)
+    .sort((a, b) => b.weak.length - a.weak.length || a.resists.length - b.resists.length)
 }

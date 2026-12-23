@@ -813,7 +813,26 @@ button.sprite-item[aria-pressed='true'] {
 }
 
 .picked .type-list {
+    flex-wrap: wrap;
+    justify-content: center;
     margin: 4px 0;
+}
+
+.picked .type-badge {
+    overflow-wrap: normal;
+}
+
+.team-weaknesses {
+    display: grid;
+    gap: 14px;
+    list-style: none;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.team-weaknesses .type-badge {
+    display: inline-block;
+    margin-bottom: 4px;
 }
 
 .compare {
