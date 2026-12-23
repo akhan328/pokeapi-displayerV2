@@ -135,6 +135,7 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [names, setNames] = useState([]) // suggestions for the search box
+  const [lastId, setLastId] = useState(0) // highest Pokedex number
 
   async function getPokemon(name) {
     const search = ++latestSearch.current
@@ -308,7 +309,11 @@ function App() {
   useEffect(() => {
     fetch(`${API_URL}?limit=10000`)
       .then((response) => response.json())
-      .then(({ results }) => setNames(results.map((p) => titleCase(p.name))))
+      .then(({ results }) => {
+        setNames(results.map((p) => titleCase(p.name)))
+        // PokeAPI lists every species in order, then alternate forms numbered from 10001.
+        setLastId(results.filter((p) => idFromUrl(p.url) < 10000).length)
+      })
       .catch(console.error) // searching still works without suggestions
   }, [])
 
@@ -323,6 +328,10 @@ function App() {
     if (searchBox.current) searchBox.current.value = label
     window.scrollTo({ top: 0, behavior: 'smooth' })
     goTo(nameOrId)
+  }
+
+  function selectNumber(id) {
+    selectPokemon(id, names[id - 1] ?? id)
   }
 
   function handleKeyDown(e) {
@@ -387,6 +396,34 @@ function App() {
             Search
           </button>
         </div>
+
+        <nav className="browse" aria-label="Browse Pokemon">
+          {pokemon && (
+            <button
+              className="browse-button"
+              disabled={pokemon.speciesId === 1}
+              onClick={() => selectNumber(pokemon.speciesId - 1)}
+            >
+              Previous
+            </button>
+          )}
+          <button
+            className="browse-button"
+            disabled={!lastId}
+            onClick={() => selectNumber(1 + Math.floor(Math.random() * lastId))}
+          >
+            Random
+          </button>
+          {pokemon && (
+            <button
+              className="browse-button"
+              disabled={pokemon.speciesId === lastId}
+              onClick={() => selectNumber(pokemon.speciesId + 1)}
+            >
+              Next
+            </button>
+          )}
+        </nav>
 
         {/* Always on the page, so screen readers announce what appears inside it. */}
         <div role="status">

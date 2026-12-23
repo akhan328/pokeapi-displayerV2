@@ -164,6 +164,34 @@
     transform: scale(0.96);
 }
 
+.browse {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+}
+
+.browse-button {
+    border: 1px solid #b9c4ad;
+    border-radius: 8px;
+    padding: 0 10px;
+    height: 34px;
+    background: #fbfcf9;
+    color: #2f5c9e;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.browse-button:hover {
+    background: #eef0ff;
+}
+
+.browse-button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
 .status-message {
     text-align: center;
     margin-top: 28px;
