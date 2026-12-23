@@ -20,7 +20,7 @@ body {
     background-color: #1c1d22;
     background-image:
         linear-gradient(rgba(15, 16, 20, 0.55), rgba(15, 16, 20, 0.55)),
-        url('./assets/background.jpg');
+        url('./assets/background.webp');
     background-size: cover;
     background-repeat: no-repeat;
     background-position: center;
