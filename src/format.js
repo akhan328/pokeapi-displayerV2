@@ -372,3 +372,21 @@ export function heldItem({ item, version_details: details }) {
     chance: `${newest.rarity}% chance in ${versionLabel(newest.version.name)}`,
   }
 }
+
+// Left out: Japanese and Latin American Spanish are listed twice with the same names.
+const SKIPPED_LANGUAGES = ['en', 'ja-hrkt', 'es-419']
+
+export function otherNames(names) {
+  const languages = new Intl.DisplayNames('en', { type: 'language' })
+  return names
+    .filter(({ language }) => !SKIPPED_LANGUAGES.includes(language.name))
+    .map(({ language, name }) => {
+      const code = language.name.replace('roma', 'Latn') // the standard code for Latin letters
+      return {
+        code,
+        language: code === 'ja-Latn' ? 'Japanese (romanized)' : languages.of(code),
+        name,
+      }
+    })
+    .sort((a, b) => a.language.localeCompare(b.language))
+}

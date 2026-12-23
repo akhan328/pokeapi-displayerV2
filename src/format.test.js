@@ -10,6 +10,7 @@ import {
   megaBase,
   moveDetails,
   movesByGame,
+  otherNames,
   placesByVersion,
   pokemonLabel,
   statChanges,
@@ -371,4 +372,22 @@ test('held items show the chance from the newest game', () => {
     version_details: [chance('ruby', 7, 5), chance('white', 18, 50), chance('xd', 20, 100)],
   }
   assert.deepEqual(heldItem(oranBerry), { name: 'Oran berry', chance: '50% chance in White' })
+})
+
+test('names in other languages skip English and spellings that repeat', () => {
+  const names = Object.entries({
+    'ja-hrkt': 'リザードン',
+    'ja-roma': 'Lizardon',
+    fr: 'Dracaufeu',
+    es: 'Charizard',
+    en: 'Charizard',
+    ja: 'リザードン',
+    'es-419': 'Charizard',
+  }).map(([language, name]) => ({ language: { name: language }, name }))
+  assert.deepEqual(otherNames(names), [
+    { code: 'fr', language: 'French', name: 'Dracaufeu' },
+    { code: 'ja', language: 'Japanese', name: 'リザードン' },
+    { code: 'ja-Latn', language: 'Japanese (romanized)', name: 'Lizardon' },
+    { code: 'es', language: 'Spanish', name: 'Charizard' },
+  ])
 })

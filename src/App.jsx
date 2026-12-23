@@ -13,6 +13,7 @@ import {
   megaBase,
   moveDetails,
   movesByGame,
+  otherNames,
   placesByVersion,
   pokemonLabel,
   spaceCase,
@@ -359,6 +360,7 @@ function App() {
         })),
         description: flavorEntry ? joinLines(flavorEntry.flavor_text) : '',
         dexEntries: dexEntries(speciesData.flavor_text_entries),
+        otherNames: otherNames(speciesData.names),
         captureRate: speciesData.capture_rate,
         baseHappiness: speciesData.base_happiness,
         growthRate: capitalize(spaceCase(speciesData.growth_rate.name)),
@@ -1051,6 +1053,20 @@ function App() {
                       <li key={entry.text}>
                         <strong>{entry.games}</strong>
                         <span>{entry.text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {pokemon.otherNames.length > 0 && (
+                <div className="panel wide">
+                  <h2 className="section-title">Names in Other Languages</h2>
+                  <ul className="place-list">
+                    {pokemon.otherNames.map(({ code, language, name }) => (
+                      <li key={code}>
+                        <strong lang={code}>{name}</strong>
+                        <span>{language}</span>
                       </li>
                     ))}
                   </ul>
