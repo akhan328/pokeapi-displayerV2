@@ -4,6 +4,9 @@ import './App.css'
 
 const API_URL = 'https://pokeapi.co/api/v2/pokemon/'
 const SPECIES_URL = 'https://pokeapi.co/api/v2/pokemon-species/'
+// Pictures are named by species id, so evolutions don't need a request each.
+const ARTWORK_URL =
+  'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/'
 
 const TYPE_COLORS = {
   normal: '#A8A77A',
@@ -149,27 +152,7 @@ async function getEvolutionStages(evolutionChainUrl) {
     currentNodes = nextNodes
   }
 
-  // Fetch by species id: some species names (e.g. "wormadam") aren't valid
-  // pokemon names, but the id always resolves to the default form.
-  const uniqueIds = [...new Set(stages.flat().map((s) => s.id))]
-  const sprites = {}
-  await Promise.all(
-    uniqueIds.map(async (id) => {
-      try {
-        const res = await fetch(API_URL + id)
-        const pokeData = await res.json()
-        sprites[id] =
-          pokeData.sprites.other?.['official-artwork']?.front_default ??
-          pokeData.sprites.front_default
-      } catch {
-        sprites[id] = null
-      }
-    })
-  )
-
-  return stages.map((stage) =>
-    stage.map((entry) => ({ ...entry, sprite: sprites[entry.id] }))
-  )
+  return stages
 }
 
 function App() {
@@ -595,9 +578,7 @@ function App() {
                                   selectPokemon(entry.id, capitalize(entry.name))
                                 }
                               >
-                                {entry.sprite && (
-                                  <img src={entry.sprite} alt={entry.name} />
-                                )}
+                                <img src={`${ARTWORK_URL}${entry.id}.png`} alt={entry.name} />
                                 <span className="evolution-name">
                                   {capitalize(entry.name)}
                                 </span>
